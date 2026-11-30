@@ -9,6 +9,15 @@ pnpm typecheck   # tsc -b
 pnpm build       # emit dist/ for publishable packages
 ```
 
+## Playground
+
+```sh
+pnpm --filter @lyonbot/playground dev    # http://localhost:5173
+pnpm --filter @lyonbot/playground typecheck
+```
+
+Samples come from `packages/corpus/fixtures`. WYSIWYG → source write-back activates automatically once the package exports `toMarkdown` (see `apps/playground/src/sync.ts`).
+
 ## Layout
 
 | Path | Contents |
@@ -25,6 +34,7 @@ pnpm build       # emit dist/ for publishable packages
 | `packages/prosemirror/src/segments.ts` | inline segment building and source/decoded-text alignment |
 | `packages/prosemirror/src/char-ref.ts` | character reference decoding (micromark-compatible) |
 | `packages/prosemirror/src/source-map.ts` | `createSourceMap`: doc position ⇄ source offset |
+| `apps/playground` | private Vite app: CodeMirror source pane ⇄ ProseMirror pane with caret sync, diff view; entry `src/main.ts`, serialiser adapter `src/sync.ts`, extension points `src/options.ts` |
 | `packages/corpus` | private: CommonMark spec examples and fixtures (`fixtures/*.md`) shared by tests |
 | `docs/adr` | architecture decision records, append-only |
 
