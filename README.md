@@ -42,6 +42,10 @@ const result = cache.toMarkdown(state.doc)
 
 See `docs/adr/0001-lossless-cst-and-source-patching.md` and `docs/adr/0002-extensions.md`.
 
+## Status
+
+Current state, open decisions and the follow-up backlog: `docs/status-and-follow-ups.md`.
+
 ## Contributing
 
 See `DEVELOPMENT.md`.
