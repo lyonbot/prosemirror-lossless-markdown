@@ -1,24 +1,29 @@
-import type { FromMarkdownOptions } from '@lyonbot/prosemirror-lossless-markdown'
-import type { NodeViewConstructor } from 'prosemirror-view'
+import { codeBlockNode, createMarkdown, gfm, htmlBlockNode, type Markdown } from '@lyonbot/prosemirror-lossless-markdown'
 import type { Plugin } from 'prosemirror-state'
+import type { NodeViewConstructor } from 'prosemirror-view'
+import { tableEditingPlugins } from './table-editing.ts'
+import { customBlockView } from './views/custom-block-view.ts'
+import { mermaidView } from './views/mermaid-view.ts'
+import { taskItemView } from './views/task-item-view.ts'
 
 /**
- * Extension points of the playground. Everything here is passed through
- * unchanged: `fromMarkdown` receives {@link PlaygroundOptions.fromMarkdown}, the
- * WYSIWYG pane receives `nodeViews` and `plugins`. Registering table editing, a
- * `mermaid` code-block view or a custom atom means editing only this object.
+ * Extension points of the playground. The `markdown` instance is the single
+ * configuration used by parsing, serialising, the WYSIWYG schema and caret
+ * mapping; `nodeViews` and `plugins` are passed to the WYSIWYG pane unchanged.
  */
 export interface PlaygroundOptions {
-  /** Options for every `fromMarkdown` call (extensions, mdast extensions, schema). */
-  fromMarkdown: FromMarkdownOptions
+  /** The configured Markdown ⇄ ProseMirror instance; every conversion goes through it. */
+  markdown: Markdown
   /** Node views keyed by node type name; override the built-in chips of `node-views.ts`. */
   nodeViews: Record<string, NodeViewConstructor>
-  /** Extra ProseMirror plugins, appended after the built-in ones. */
+  /** Extra ProseMirror plugins, placed before the built-in key bindings so they take precedence. */
   plugins: Plugin[]
 }
 
 export const playgroundOptions: PlaygroundOptions = {
-  fromMarkdown: {},
-  nodeViews: {},
-  plugins: [],
+  markdown: createMarkdown({
+    extensions: [gfm(), codeBlockNode({ name: 'mermaid', lang: 'mermaid' }), htmlBlockNode({ name: 'custom_block', tag: 'some-custom-block' })],
+  }),
+  nodeViews: { mermaid: mermaidView, custom_block: customBlockView, list_item: taskItemView },
+  plugins: tableEditingPlugins(),
 }

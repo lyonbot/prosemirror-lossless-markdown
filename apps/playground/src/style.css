@@ -92,3 +92,40 @@ span.raw-chip { padding: 0 4px; }
 .status-item.ok .status-value { color: var(--ok); }
 .status-item.warn .status-value { color: var(--warn); }
 .status-item.bad .status-value { color: var(--bad); }
+
+.pane-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px; border-bottom: 1px solid var(--border); background: var(--bg-alt); }
+.pane-tools button, .pane-tools select, .atom-view button, .atom-editor button { font: inherit; font-size: 12px; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 8px; cursor: pointer; }
+.pane-tools :disabled { opacity: 0.45; cursor: default; }
+
+.ProseMirror table { border-collapse: collapse; margin: 0.75em 0; }
+.ProseMirror th, .ProseMirror td { border: 1px solid var(--border); padding: 3px 10px; min-width: 3em; position: relative; vertical-align: top; }
+.ProseMirror th { background: var(--bg-alt); font-weight: 600; }
+.ProseMirror .selectedCell { background: var(--accent-soft); }
+.ProseMirror s { text-decoration-thickness: 1px; }
+
+.ProseMirror li.task { list-style: none; display: flex; gap: 6px; margin-left: -1.4em; }
+.ProseMirror li.task > input { margin-top: 0.45em; flex: none; }
+.ProseMirror li.task > .li-content { flex: 1; min-width: 0; }
+.ProseMirror li:not(.task) > .li-content > :first-child { margin-top: 0.5em; }
+
+.ProseMirror sup[data-footnote] { color: var(--accent); font-size: 0.75em; cursor: default; }
+.ProseMirror sup[data-footnote]::before { content: '['; }
+.ProseMirror sup[data-footnote]::after { content: ']'; }
+.ProseMirror section[data-footnote-definition] { margin: 0.5em 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--border); font-size: 0.9em; color: var(--muted); }
+.ProseMirror section[data-footnote-definition]::before { content: '[^' attr(data-footnote-definition) ']'; display: block; font-size: 0.8em; color: var(--accent); }
+
+.atom-view { margin: 0.75em 0; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-alt); white-space: normal; }
+.atom-head { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.atom-head button { margin-left: auto; }
+.atom-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.atom-editor { padding: 8px; border-top: 1px solid var(--border); }
+.atom-editor[hidden] { display: none; }
+.atom-editor textarea { width: 100%; font: 12px/1.5 ui-monospace, 'SF Mono', Menlo, monospace; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 6px; resize: vertical; }
+.atom-editor-actions { display: flex; gap: 6px; margin-top: 6px; }
+.mermaid-figure { padding: 8px; text-align: center; cursor: pointer; overflow-x: auto; min-height: 2em; }
+.mermaid-figure svg { max-width: 100%; height: auto; }
+.mermaid-error { color: var(--bad); text-align: left; white-space: pre-wrap; font: 12px/1.5 ui-monospace, 'SF Mono', Menlo, monospace; }
+.custom-card { border-style: dashed; border-left: 4px solid var(--accent); }
+.custom-title { font-size: 14px; }
+.custom-body { padding: 8px 12px; }
+.ProseMirror li > .li-content > p { margin: 0.2em 0; }

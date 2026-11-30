@@ -1,18 +1,16 @@
-import { schema } from '@lyonbot/prosemirror-lossless-markdown'
 import { baseKeymap, toggleMark } from 'prosemirror-commands'
 import { history, redo, undo } from 'prosemirror-history'
 import { inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules'
 import { keymap } from 'prosemirror-keymap'
-import type { Node } from 'prosemirror-model'
+import type { Node, Schema } from 'prosemirror-model'
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list'
 import { type Command, EditorState, Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet, EditorView, type NodeViewConstructor } from 'prosemirror-view'
 import { defaultNodeViews } from './node-views.ts'
+import { externalMeta } from './meta.ts'
 import type { Range } from './range.ts'
 
 const secondaryKey = new PluginKey<Range | null>('secondaryCaret')
-const externalMeta = 'playground-external'
-const { nodes, marks } = schema
 
 /**
  * Draws the secondary caret / range. Driven only by `tr.setMeta(secondaryKey, Range | null)`;
@@ -52,11 +50,11 @@ const secondaryPlugin = new Plugin<Range | null>({
 /** Insert a hard break (backslash style) at the selection; not allowed in code blocks. */
 const insertHardBreak: Command = (state, dispatch) => {
   if (state.selection.$from.parent.type.spec.code) return false
-  dispatch?.(state.tr.replaceSelectionWith(nodes.hard_break!.create()).scrollIntoView())
+  dispatch?.(state.tr.replaceSelectionWith(state.schema.nodes.hard_break!.create()).scrollIntoView())
   return true
 }
 
-function inputRulesPlugin(): Plugin {
+function inputRulesPlugin({ nodes }: Schema): Plugin {
   return inputRules({
     rules: [
       textblockTypeInputRule(/^(#{1,6})\s$/, nodes.heading!, (m) => ({ level: m[1]!.length })),
@@ -76,10 +74,12 @@ function inputRulesPlugin(): Plugin {
 /** Options of {@link createWysiwygPane}: the seam for table editing and user-registered node views. */
 export interface WysiwygPaneOptions {
   parent: HTMLElement
+  /** The schema `doc` was built with. */
+  schema: Schema
   doc: Node
   /** Node views by node type name, layered over the built-in chips in `node-views.ts`. */
   nodeViews?: Record<string, NodeViewConstructor>
-  /** Extra plugins, appended after the built-in ones. */
+  /** Extra plugins, placed before the built-in key bindings so they take precedence. */
   plugins?: Plugin[]
   /** Called after document, selection or focus changes; `fromUser` is false for {@link WysiwygPane.setDoc}. */
   onUpdate(info: { docChanged: boolean; fromUser: boolean }): void
@@ -101,13 +101,15 @@ export interface WysiwygPane {
 }
 
 /** Create the ProseMirror pane inside `options.parent`. */
-export function createWysiwygPane({ parent, doc, nodeViews = {}, plugins = [], onUpdate }: WysiwygPaneOptions): WysiwygPane {
+export function createWysiwygPane({ parent, schema, doc, nodeViews = {}, plugins = [], onUpdate }: WysiwygPaneOptions): WysiwygPane {
+  const { nodes, marks } = schema
   const listItem = nodes.list_item!
   const state = EditorState.create({
     doc,
     plugins: [
-      inputRulesPlugin(),
+      inputRulesPlugin(schema),
       history(),
+      ...plugins,
       keymap({
         'Mod-z': undo,
         'Mod-y': redo,
@@ -115,6 +117,7 @@ export function createWysiwygPane({ parent, doc, nodeViews = {}, plugins = [], o
         'Mod-b': toggleMark(marks.strong!),
         'Mod-i': toggleMark(marks.em!),
         'Mod-`': toggleMark(marks.code!),
+        ...(marks.strikethrough ? { 'Mod-Shift-x': toggleMark(marks.strikethrough) } : {}),
         'Shift-Enter': insertHardBreak,
         Enter: splitListItem(listItem),
         Tab: sinkListItem(listItem),
@@ -124,7 +127,6 @@ export function createWysiwygPane({ parent, doc, nodeViews = {}, plugins = [], o
       }),
       keymap(baseKeymap),
       secondaryPlugin,
-      ...plugins,
     ],
   })
 

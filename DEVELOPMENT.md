@@ -18,7 +18,17 @@ pnpm --filter @lyonbot/playground dev    # http://localhost:5173
 pnpm --filter @lyonbot/playground typecheck
 ```
 
-Samples come from `packages/corpus/fixtures`, plus generated CRLF, mixed-EOL and ~100k-character `large.md` variants (`apps/playground/src/samples.ts`). WYSIWYG → source write-back goes through `toMarkdown` in `apps/playground/src/sync.ts`; the status bar shows the last `fromMarkdown` / `toMarkdown` timings. If port 5173 is taken: `pnpm --filter @lyonbot/playground dev --port <n> --bypass-lock`.
+Samples: `showcase.md` (default; `apps/playground/src/samples/showcase.md`), `packages/corpus/fixtures`, plus generated CRLF, mixed-EOL and ~100k-character `large.md` variants (`apps/playground/src/samples.ts`). WYSIWYG → source write-back goes through `markdown.toMarkdown` in `apps/playground/src/sync.ts`; the status bar shows the last `fromMarkdown` / `toMarkdown` timings. If port 5173 is taken: `pnpm --filter @lyonbot/playground dev --port <n> --bypass-lock`.
+
+The one `Markdown` instance (GFM, a `mermaid` code-block node, a `custom_block` HTML node) is built in `apps/playground/src/options.ts`, together with the node views and plugins registered for it:
+
+| Feature | Where |
+|---|---|
+| Table editing (`prosemirror-tables`, Tab / Enter, column alignment, header / alignment normalisation) | `apps/playground/src/table-editing.ts`, toolbar `apps/playground/src/table-toolbar.ts` |
+| Task list checkbox | `apps/playground/src/views/task-item-view.ts` |
+| Mermaid diagram view | `apps/playground/src/views/mermaid-view.ts`, `apps/playground/src/mermaid-render.ts` |
+| Custom block card | `apps/playground/src/views/custom-block-view.ts` |
+| Shared attribute editor (textarea) | `apps/playground/src/atom-editor.ts` |
 
 ## Layout
 
@@ -53,7 +63,7 @@ Samples come from `packages/corpus/fixtures`, plus generated CRLF, mixed-EOL and
 | `packages/prosemirror/src/gfm/table*.ts` | GFM tables: schema (`table.ts`), conversion (`table-convert.ts`), cell printing and escaping (`table-print.ts`), row / cell patching (`table-patch.ts`) |
 | `packages/prosemirror/src/gfm/html-break.ts` | inline `<br>` as `hard_break` (style hint keeps the spelling) |
 | `packages/prosemirror/test/suites/` | property suites parameterised by a configured instance; `*.test.ts` run them for CommonMark and GFM with per-instance skip-lists |
-| `apps/playground` | private Vite app: CodeMirror source pane ⇄ ProseMirror pane with caret sync, diff view; entry `src/main.ts`, serialiser adapter `src/sync.ts`, extension points `src/options.ts` |
+| `apps/playground` | private Vite app: CodeMirror source pane ⇄ ProseMirror pane with caret sync, diff view; entry `src/main.ts`, serialiser adapter `src/sync.ts`, the configured `Markdown` instance, node views and plugins in `src/options.ts` |
 | `packages/corpus` | private: CommonMark spec examples and fixtures (`fixtures/*.md`) shared by tests |
 | `docs/adr` | architecture decision records, append-only |
 

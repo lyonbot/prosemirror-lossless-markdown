@@ -1,3 +1,5 @@
+import showcase from './samples/showcase.md?raw'
+
 const raw = import.meta.glob('../../../packages/corpus/fixtures/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 /** A named sample document. */
@@ -30,10 +32,11 @@ function mixEndings(text: string): string {
 }
 
 /**
- * Fixtures from `packages/corpus/fixtures`, plus generated variants: `containers.md` with CRLF and
+ * `showcase.md` (playground-local), fixtures from `packages/corpus/fixtures`, plus generated variants: `containers.md` with CRLF and
  * with a mix of `\n` / `\r` / `\r\n`, and `style-zoo.md` repeated to about 100k characters.
  */
 export const samples: Sample[] = [
+  { name: 'showcase.md', text: showcase },
   ...fixtures,
   ...(containers
     ? [
@@ -44,4 +47,4 @@ export const samples: Sample[] = [
   ...(zoo ? [{ name: 'large.md (~100k)', text: repeatTo(zoo, LARGE_CHARS) }] : []),
 ]
 
-export const defaultSampleName = 'style-zoo.md'
+export const defaultSampleName = 'showcase.md'

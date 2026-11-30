@@ -1,4 +1,4 @@
-import { type Bound, type SourceMap, createSourceMap, fromMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
+import type { Bound, SourceMap } from '@lyonbot/prosemirror-lossless-markdown'
 import { docToSource, sourceToDoc } from './caret-sync.ts'
 import { lineDiff, renderDiff } from './diff.ts'
 import { playgroundOptions } from './options.ts'
@@ -6,8 +6,11 @@ import { defaultSampleName, samples } from './samples.ts'
 import { createSourcePane } from './source-pane.ts'
 import { renderStatus, type StatusInfo } from './status.ts'
 import { type SyncResult, roundTripCheck, serialise } from './sync.ts'
+import { createTableToolbar } from './table-toolbar.ts'
 import { createWysiwygPane } from './wysiwyg-pane.ts'
 import './style.css'
+
+const { markdown } = playgroundOptions
 
 const SOURCE_DEBOUNCE_MS = 150
 const WYSIWYG_DEBOUNCE_MS = 200
@@ -19,7 +22,7 @@ const DEBOUNCE_COST_FACTOR = 3
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 
 /** The `Bound` both panes are expected to show; replaced on every successful load or write-back. */
-let bound: Bound = fromMarkdown('', playgroundOptions.fromMarkdown)
+let bound: Bound = markdown.fromMarkdown('')
 let baseline = ''
 let lastSync: SyncResult | null = null
 let roundTrip: StatusInfo['roundTrip'] = 'pending'
@@ -53,11 +56,13 @@ const source = createSourcePane({
 
 const wysiwyg = createWysiwygPane({
   parent: $('wysiwyg'),
+  schema: markdown.schema,
   doc: bound.doc,
   nodeViews: playgroundOptions.nodeViews,
   plugins: playgroundOptions.plugins,
   onUpdate({ docChanged, fromUser }) {
     if (wysiwyg.hasFocus()) driver = 'wysiwyg'
+    tableToolbar.update(wysiwyg.view.state)
     if (docChanged && fromUser) {
       window.clearTimeout(wysiwygTimer)
       writePending = true
@@ -67,20 +72,22 @@ const wysiwyg = createWysiwygPane({
   },
 })
 
+const tableToolbar = createTableToolbar($('table-tools'), wysiwyg.view)
+
 const debounce = (base: number, lastMs: number | null): number => Math.max(base, DEBOUNCE_COST_FACTOR * (lastMs ?? 0))
 
 let memoMap: { bound: Bound; map: SourceMap } | null = null
 
 /** Source map of `b`, memoised so selection changes do not rebuild it. */
 function mapFor(b: Bound): SourceMap {
-  if (memoMap?.bound !== b) memoMap = { bound: b, map: createSourceMap(b) }
+  if (memoMap?.bound !== b) memoMap = { bound: b, map: markdown.createSourceMap(b) }
   return memoMap.map
 }
 
 /** `fromMarkdown` with the duration recorded for the status bar. */
 function parse(text: string): Bound {
   const t0 = performance.now()
-  const next = fromMarkdown(text, playgroundOptions.fromMarkdown)
+  const next = markdown.fromMarkdown(text)
   parseMs = performance.now() - t0
   return next
 }
@@ -110,7 +117,7 @@ function scheduleRoundTrip(): void {
   window.clearTimeout(roundTripTimer)
   roundTrip = 'pending'
   roundTripTimer = window.setTimeout(() => {
-    roundTrip = roundTripCheck(bound, playgroundOptions.fromMarkdown)
+    roundTrip = roundTripCheck(markdown, bound)
     refresh()
   }, ROUND_TRIP_DELAY_MS)
 }
@@ -139,7 +146,7 @@ function writeBack(): void {
   const earlier = reuseRecent ? recent.find((r) => r !== bound && r.doc.eq(doc)) : undefined
   const res: SyncResult = earlier
     ? { status: 'ok', markdown: earlier.source, bound: earlier, faithful: true, info: { escalation: 'none' }, ms: 0 }
-    : serialise(doc, bound)
+    : serialise(markdown, doc, bound)
   lastSync = res
   serialiseMs = res.ms
   showBanner(res)
