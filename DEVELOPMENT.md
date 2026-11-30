@@ -18,7 +18,7 @@ pnpm --filter @lyonbot/playground dev    # http://localhost:5173
 pnpm --filter @lyonbot/playground typecheck
 ```
 
-Samples come from `packages/corpus/fixtures`. WYSIWYG → source write-back activates automatically once the package exports `toMarkdown` (see `apps/playground/src/sync.ts`).
+Samples come from `packages/corpus/fixtures`, plus generated CRLF, mixed-EOL and ~100k-character `large.md` variants (`apps/playground/src/samples.ts`). WYSIWYG → source write-back goes through `toMarkdown` in `apps/playground/src/sync.ts`; the status bar shows the last `fromMarkdown` / `toMarkdown` timings. If port 5173 is taken: `pnpm --filter @lyonbot/playground dev --port <n> --bypass-lock`.
 
 ## Layout
 

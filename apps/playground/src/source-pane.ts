@@ -1,15 +1,57 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { markdown } from '@codemirror/lang-markdown'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { Annotation, EditorState, type Extension, StateEffect, StateField } from '@codemirror/state'
+import { Annotation, EditorState, Facet, type Extension, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, WidgetType, drawSelection, keymap, lineNumbers } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import { converterFor } from './offsets.ts'
+import { OffsetTable, type SourcePosition, splitLines } from './offsets.ts'
 import type { Range } from './range.ts'
 
 /** Marks transactions the app dispatched itself (loads, WYSIWYG write-back), as opposed to user edits. */
 const external = Annotation.define<boolean>()
 const setSecondary = StateEffect.define<Range | null>()
+/** Terminators of the line breaks a transaction inserts, in order; absent means "the document's dominant one". */
+const insertedTerminators = StateEffect.define<string[]>()
+
+/** The most frequent line terminator of `terminators` (ignoring the final `''`), `\n` when there is none. */
+function dominant(terminators: readonly string[]): string {
+  const counts = new Map<string, number>()
+  for (const t of terminators) if (t) counts.set(t, (counts.get(t) ?? 0) + 1)
+  let best = '\n'
+  let max = 0
+  for (const [t, n] of counts) if (n > max) [best, max] = [t, n]
+  return best
+}
+
+/** Terminators of the document being loaded; read once by {@link terminatorField}. */
+const initialTerminators = Facet.define<string[], string[]>({ combine: (values) => values[0] ?? [''] })
+
+/**
+ * The terminator of every line (last entry `''`), kept exact across edits so the
+ * pane can reproduce the source string byte for byte. Breaks inserted by a user
+ * edit take the dominant terminator; breaks inserted by {@link SourcePane.patchSource} keep their own.
+ */
+const terminatorField = StateField.define<string[]>({
+  create: (state) => state.facet(initialTerminators),
+  update(terms, tr) {
+    if (!tr.docChanged) return terms
+    const given = tr.effects.find((e) => e.is(insertedTerminators))?.value as string[] | undefined
+    const fallback = dominant(terms)
+    const oldDoc = tr.startState.doc
+    const out: string[] = []
+    let next = 0
+    let g = 0
+    tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+      const first = oldDoc.lineAt(fromA).number - 1
+      const last = oldDoc.lineAt(toA).number - 1
+      for (; next < first; next++) out.push(terms[next]!)
+      for (let k = 1; k < inserted.lines; k++) out.push(given?.[g++] ?? fallback)
+      next = last
+    })
+    for (; next < terms.length; next++) out.push(terms[next]!)
+    return out
+  },
+})
 
 class SecondaryCaret extends WidgetType {
   toDOM(): HTMLElement {
@@ -57,12 +99,14 @@ export interface SourcePaneOptions {
 /** The CodeMirror 6 source pane. All offsets crossing this interface are offsets into the source string, not CodeMirror offsets. */
 export interface SourcePane {
   view: EditorView
-  /** Current source text, with the pane's own line terminators (CRLF preserved). */
+  /** Current source text with every line terminator exactly as loaded or patched (any mix of `\n`, `\r\n`, `\r`). */
   getSource(): string
-  /** Replace everything with `text` (fresh editor state: clears undo history, sets the line separator to match `text`). */
+  /** Replace everything with `text` (fresh editor state: clears undo history). */
   setSource(text: string): void
   /** Replace `[from, to)` of the current source with `insert`; not treated as a user edit. */
   patchSource(change: { from: number; to: number; insert: string }): void
+  /** Line and column of a source offset. */
+  positionAt(offset: number): SourcePosition
   /** Selection in source offsets (anchor/head ordered). */
   selection(): Range
   /** Show a secondary caret/range (source offsets), or hide it with `null`. `reveal` scrolls it into view when off-screen. */
@@ -72,7 +116,7 @@ export interface SourcePane {
 
 /** Create the CodeMirror source pane inside `options.parent`. */
 export function createSourcePane({ parent, onUpdate }: SourcePaneOptions): SourcePane {
-  const extensions = (lineSep: string | undefined): Extension[] => [
+  const extensions = (terminators: string[]): Extension[] => [
     lineNumbers(),
     history(),
     drawSelection(),
@@ -80,7 +124,8 @@ export function createSourcePane({ parent, onUpdate }: SourcePaneOptions): Sourc
     markdown(),
     syntaxHighlighting(highlight),
     EditorView.lineWrapping,
-    ...(lineSep ? [EditorState.lineSeparator.of(lineSep)] : []),
+    initialTerminators.of(terminators),
+    terminatorField,
     secondaryField,
     EditorView.updateListener.of((u) => {
       if (u.docChanged || u.selectionSet || u.focusChanged) {
@@ -88,30 +133,52 @@ export function createSourcePane({ parent, onUpdate }: SourcePaneOptions): Sourc
       }
     }),
   ]
+  const stateFor = (text: string) => {
+    const { lines, terminators } = splitLines(text)
+    return EditorState.create({ doc: lines.join('\n'), extensions: extensions(terminators) })
+  }
 
-  const view = new EditorView({ state: EditorState.create({ doc: '', extensions: extensions(undefined) }), parent })
+  const view = new EditorView({ state: stateFor(''), parent })
+
+  const terminatorsOf = (state: EditorState): string[] => state.field(terminatorField)
+  let table: OffsetTable | null = null
+  const tableFor = (state: EditorState): OffsetTable => {
+    if (table?.state.doc !== state.doc || table.terminators !== terminatorsOf(state)) table = new OffsetTable(state, terminatorsOf(state))
+    return table
+  }
+  let text: { doc: unknown; terms: unknown; value: string } | null = null
+  const sourceOf = (state: EditorState): string => {
+    const terms = terminatorsOf(state)
+    if (text?.doc === state.doc && text.terms === terms) return text.value
+    let value = ''
+    for (let i = 1; i <= state.doc.lines; i++) value += state.doc.line(i).text + terms[i - 1]
+    text = { doc: state.doc, terms, value }
+    return value
+  }
 
   return {
     view,
-    getSource: () => view.state.sliceDoc(),
-    setSource(text) {
-      view.setState(EditorState.create({ doc: text, extensions: extensions(text.includes('\r\n') ? '\r\n' : undefined) }))
+    getSource: () => sourceOf(view.state),
+    setSource(next) {
+      view.setState(stateFor(next))
     },
     patchSource({ from, to, insert }) {
-      const conv = converterFor(view.state.sliceDoc())
+      const t = tableFor(view.state)
       view.dispatch({
-        changes: { from: conv.toEditor(view.state, from), to: conv.toEditor(view.state, to), insert },
+        changes: { from: t.toEditor(from), to: t.toEditor(to), insert: splitLines(insert).lines.join('\n') },
+        effects: insertedTerminators.of(splitLines(insert).terminators.slice(0, -1)),
         annotations: external.of(true),
       })
     },
+    positionAt: (offset) => tableFor(view.state).positionAt(offset),
     selection() {
-      const conv = converterFor(view.state.sliceDoc())
+      const t = tableFor(view.state)
       const { from, to } = view.state.selection.main
-      return { from: conv.fromEditor(view.state, from), to: conv.fromEditor(view.state, to) }
+      return { from: t.fromEditor(from), to: t.fromEditor(to) }
     },
     setSecondary(range, reveal = false) {
-      const conv = converterFor(view.state.sliceDoc())
-      const mapped = range && { from: conv.toEditor(view.state, range.from), to: conv.toEditor(view.state, range.to) }
+      const t = tableFor(view.state)
+      const mapped = range && { from: t.toEditor(range.from), to: t.toEditor(range.to) }
       view.dispatch({
         effects: [setSecondary.of(mapped), ...(mapped && reveal ? [EditorView.scrollIntoView(mapped.to, { y: 'nearest', yMargin: 24 })] : [])],
       })

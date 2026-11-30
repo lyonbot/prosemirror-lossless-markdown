@@ -1,48 +1,39 @@
-import * as pkg from '@lyonbot/prosemirror-lossless-markdown'
-import type { Bound } from '@lyonbot/prosemirror-lossless-markdown'
+import { type Bound, type Escalation, type FromMarkdownOptions, fromMarkdown, toMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
 import type { Node } from 'prosemirror-model'
 
-/** Result of {@link serialise}. `status: 'unavailable'` means the package has no `toMarkdown` yet. */
+/** Result of {@link serialise}. */
 export type SyncResult =
   | {
       status: 'ok'
       markdown: string
-      /** The document bound to `markdown`; the base for the next call. */
+      /** The document bound to `markdown`; the base for the next call. When not `faithful`, its doc is the re-parse of `markdown`. */
       bound: Bound
       faithful: boolean
-      /** Every other field the serialiser returned, verbatim (e.g. escalation level). */
-      info: Record<string, unknown>
+      /** Serialiser fields shown generically in the status bar. */
+      info: { escalation: Escalation }
+      /** Wall-clock time of the `toMarkdown` call. */
+      ms: number
     }
-  | { status: 'unavailable'; markdown: null; bound: null; faithful: null; info: Record<string, unknown> }
-  | { status: 'error'; markdown: null; bound: null; faithful: null; info: Record<string, unknown>; error: unknown }
+  | { status: 'error'; markdown: null; bound: null; faithful: null; info: Record<string, never>; error: unknown; ms: number }
 
-/** Shape the playground expects of `toMarkdown`; extra fields are surfaced as `info`. */
-type ToMarkdown = (doc: Node, base?: Bound) => { markdown: string; bound: Bound; faithful: boolean; [extra: string]: unknown }
-
-const toMarkdown = (pkg as { toMarkdown?: ToMarkdown }).toMarkdown
-
-/** Whether the package currently exports `toMarkdown`. */
-export const serialiserAvailable: boolean = typeof toMarkdown === 'function'
-
-/**
- * Serialise `doc` to Markdown by patching `base.source`. Feature-detects
- * `toMarkdown` on the package namespace, so no code change is needed when it
- * lands. Never throws: a throwing serialiser yields `status: 'error'`.
- */
+/** Serialise `doc` to Markdown by patching `base.source`. Never throws: a throwing serialiser yields `status: 'error'`. */
 export function serialise(doc: Node, base: Bound): SyncResult {
-  if (!toMarkdown) return { status: 'unavailable', markdown: null, bound: null, faithful: null, info: {} }
+  const t0 = performance.now()
   try {
-    const { markdown, bound, faithful, ...info } = toMarkdown(doc, base)
-    return { status: 'ok', markdown, bound, faithful, info }
+    const { markdown, bound, faithful, escalation } = toMarkdown(doc, base)
+    return { status: 'ok', markdown, bound, faithful, info: { escalation }, ms: performance.now() - t0 }
   } catch (error) {
-    return { status: 'error', markdown: null, bound: null, faithful: null, info: {}, error }
+    return { status: 'error', markdown: null, bound: null, faithful: null, info: {}, error, ms: performance.now() - t0 }
   }
 }
 
-/** `serialise(bound.doc, bound)` compared to `bound.source`: whether an unedited load round-trips byte for byte. */
-export function roundTripCheck(bound: Bound): 'identical' | 'differs' | 'unavailable' | 'error' {
-  const res = serialise(bound.doc, bound)
-  if (res.status === 'unavailable') return 'unavailable'
+/**
+ * Whether an unedited load round-trips byte for byte: a fresh parse of
+ * `bound.source` (a distinct but equal document, so the serialiser cannot
+ * short-circuit on identity) is serialised against `bound`.
+ */
+export function roundTripCheck(bound: Bound, options: FromMarkdownOptions): 'identical' | 'differs' | 'error' {
+  const res = serialise(fromMarkdown(bound.source, options).doc, bound)
   if (res.status === 'error') return 'error'
   return res.markdown === bound.source ? 'identical' : 'differs'
 }

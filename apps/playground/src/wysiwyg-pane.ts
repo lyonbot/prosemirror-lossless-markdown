@@ -5,7 +5,7 @@ import { inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirr
 import { keymap } from 'prosemirror-keymap'
 import type { Node } from 'prosemirror-model'
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list'
-import { EditorState, Plugin, PluginKey } from 'prosemirror-state'
+import { type Command, EditorState, Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet, EditorView, type NodeViewConstructor } from 'prosemirror-view'
 import { defaultNodeViews } from './node-views.ts'
 import type { Range } from './range.ts'
@@ -49,6 +49,13 @@ const secondaryPlugin = new Plugin<Range | null>({
   },
 })
 
+/** Insert a hard break (backslash style) at the selection; not allowed in code blocks. */
+const insertHardBreak: Command = (state, dispatch) => {
+  if (state.selection.$from.parent.type.spec.code) return false
+  dispatch?.(state.tr.replaceSelectionWith(nodes.hard_break!.create()).scrollIntoView())
+  return true
+}
+
 function inputRulesPlugin(): Plugin {
   return inputRules({
     rules: [
@@ -82,8 +89,11 @@ export interface WysiwygPaneOptions {
 export interface WysiwygPane {
   view: EditorView
   getDoc(): Node
-  /** Replace the document with `doc`, changing only the differing span so selection and scroll survive; not a user edit and not undoable. */
-  setDoc(doc: Node): void
+  /**
+   * Replace the document with `doc`, changing only the differing span so selection and scroll survive; not a user edit.
+   * By default not undoable; with `undoable` the change joins the previous undo group, so one undo reverts it together with the edit it corrects.
+   */
+  setDoc(doc: Node, options?: { undoable?: boolean }): void
   selection(): Range
   /** Show a secondary caret/range, or hide it with `null`. `reveal` scrolls it into view when off-screen. */
   setSecondary(range: Range | null, reveal?: boolean): void
@@ -105,6 +115,7 @@ export function createWysiwygPane({ parent, doc, nodeViews = {}, plugins = [], o
         'Mod-b': toggleMark(marks.strong!),
         'Mod-i': toggleMark(marks.em!),
         'Mod-`': toggleMark(marks.code!),
+        'Shift-Enter': insertHardBreak,
         Enter: splitListItem(listItem),
         Tab: sinkListItem(listItem),
         'Shift-Tab': liftListItem(listItem),
@@ -133,10 +144,12 @@ export function createWysiwygPane({ parent, doc, nodeViews = {}, plugins = [], o
   return {
     view,
     getDoc: () => view.state.doc,
-    setDoc(next) {
+    setDoc(next, { undoable = false } = {}) {
       const old = view.state.doc
       if (old.eq(next)) return
-      const tr = view.state.tr.setMeta(externalMeta, true).setMeta('addToHistory', false)
+      const tr = view.state.tr.setMeta(externalMeta, true)
+      if (undoable) tr.setMeta('appendedTransaction', tr)
+      else tr.setMeta('addToHistory', false)
       const start = old.content.findDiffStart(next.content)
       const end = old.content.findDiffEnd(next.content)
       if (start != null && end) {

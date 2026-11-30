@@ -1,4 +1,4 @@
-import type { LinePosition } from '@lyonbot/markdown-cst'
+import type { SourcePosition } from './offsets.ts'
 
 /** Everything the status bar displays. */
 export interface StatusInfo {
@@ -6,13 +6,15 @@ export interface StatusInfo {
   driver: 'source' | 'wysiwyg'
   /** Whether both panes currently show the same `Bound`, i.e. caret mapping is valid. */
   inSync: boolean
-  source: { position: LinePosition; offset: number; mapped: boolean } | null
+  source: { position: SourcePosition; offset: number; mapped: boolean } | null
   pm: { from: number; to: number; mapped: boolean } | null
-  serialiser: 'unavailable' | 'ok' | 'error' | 'idle'
+  serialiser: 'ok' | 'error' | 'idle' | 'pending'
   faithful: boolean | null
   info: Record<string, unknown>
-  roundTrip: 'identical' | 'differs' | 'unavailable' | 'error'
+  roundTrip: 'identical' | 'differs' | 'error' | 'pending'
   diagnostics: number
+  /** Duration in ms of the last `fromMarkdown` and `toMarkdown` calls. */
+  timings: { parse: number | null; serialise: number | null }
 }
 
 function item(label: string, value: string, cls = ''): HTMLElement {
@@ -39,9 +41,11 @@ export function renderStatus(el: HTMLElement, s: StatusInfo): void {
   }
   if (s.pm) items.push(item('PM pos', `${s.pm.from === s.pm.to ? s.pm.from : `${s.pm.from}–${s.pm.to}`}${s.pm.mapped ? ' (mapped)' : ''}`, 'status-pm'))
   items.push(item('carets', s.inSync ? `synced, ${s.driver} drives` : 'panes differ (mapping off)', s.inSync ? 'ok' : 'warn'))
-  items.push(item('serialiser', s.serialiser, s.serialiser === 'ok' ? 'ok' : s.serialiser === 'idle' ? '' : 'warn'))
+  items.push(item('serialiser', s.serialiser, s.serialiser === 'ok' ? 'ok' : s.serialiser === 'error' ? 'bad' : ''))
   items.push(item('faithful', s.faithful === null ? '–' : String(s.faithful), s.faithful === false ? 'warn' : ''))
-  items.push(item('round-trip', s.roundTrip, s.roundTrip === 'identical' ? 'ok' : s.roundTrip === 'differs' || s.roundTrip === 'error' ? 'bad' : ''))
+  items.push(item('round-trip', s.roundTrip, s.roundTrip === 'identical' ? 'ok' : s.roundTrip === 'pending' ? '' : 'bad'))
+  const ms = (v: number | null) => (v === null ? '–' : `${v < 10 ? v.toFixed(1) : Math.round(v)} ms`)
+  items.push(item('parse / serialise', `${ms(s.timings.parse)} / ${ms(s.timings.serialise)}`, 'status-timings'))
   if (s.diagnostics) items.push(item('diagnostics', String(s.diagnostics)))
   for (const [k, v] of Object.entries(s.info)) items.push(item(k, infoValue(v), 'status-info'))
   el.replaceChildren(...items)
