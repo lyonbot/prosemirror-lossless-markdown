@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allSamples } from '@lyonbot/markdown-corpus'
-import { type CstNode, parse, print } from '../src/index.ts'
-
-function leaves(node: CstNode, out: CstNode[] = []): CstNode[] {
-  if (node.children.length === 0) out.push(node)
-  else for (const c of node.children) leaves(c, out)
-  return out
-}
+import { type CstNode, leaves, parse, print } from '../src/index.ts'
 
 function assertNested(node: CstNode): void {
   let cursor = node.start
@@ -27,7 +21,7 @@ describe('parse', () => {
 
   it('exposes syntax markers as their own leaves', () => {
     const doc = parse('a *b*\n')
-    expect(leaves(doc.root).map((n) => [n.type, doc.source.slice(n.start, n.end)])).toEqual([
+    expect([...leaves(doc.root)].map((n) => [n.type, doc.source.slice(n.start, n.end)])).toEqual([
       ['data', 'a '],
       ['emphasisSequence', '*'],
       ['data', 'b'],

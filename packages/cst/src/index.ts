@@ -1,3 +1,5 @@
+export { type LinePosition, LineIndex } from './line-index.ts'
 export { type CstDocument, type CstNode, SyntheticType } from './node.ts'
 export { type ParseOptions, parse } from './parse.ts'
 export { print } from './print.ts'
+export { type Visitor, leaves, nodeAt, walk } from './traverse.ts'
