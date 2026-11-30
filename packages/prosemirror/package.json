@@ -1,0 +1,41 @@
+{
+  "name": "@lyonbot/prosemirror-lossless-markdown",
+  "version": "0.0.0",
+  "description": "High-fidelity Markdown <-> ProseMirror mapping with source positions",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/src/index.d.ts",
+        "default": "./dist/src/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist/src"
+  ],
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@lyonbot/markdown-cst": "workspace:*",
+    "@types/mdast": "^4.0.4",
+    "magic-string": "^1.4.5",
+    "mdast-util-from-markdown": "^2.1.0",
+    "micromark-util-normalize-identifier": "^2.0.1",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-transform": "^1.12.7"
+  },
+  "devDependencies": {
+    "@lyonbot/markdown-corpus": "workspace:*"
+  }
+}

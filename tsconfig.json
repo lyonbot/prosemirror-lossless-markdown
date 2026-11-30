@@ -1,0 +1,8 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/cst" },
+    { "path": "packages/corpus" },
+    { "path": "packages/prosemirror" }
+  ]
+}

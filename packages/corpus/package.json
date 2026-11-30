@@ -1,0 +1,19 @@
+{
+  "name": "@lyonbot/markdown-corpus",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Markdown samples shared by fidelity tests",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "dependencies": {
+    "commonmark-spec": "^0.31.2"
+  }
+}

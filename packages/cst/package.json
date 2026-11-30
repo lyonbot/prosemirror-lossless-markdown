@@ -1,0 +1,36 @@
+{
+  "name": "@lyonbot/markdown-cst",
+  "version": "0.0.0",
+  "description": "Lossless concrete syntax tree for Markdown, built on micromark events",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/src/index.d.ts",
+        "default": "./dist/src/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist/src"
+  ],
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "license": "MIT",
+  "dependencies": {
+    "micromark": "^4.0.3",
+    "micromark-extension-gfm": "^3.0.0",
+    "micromark-util-types": "^2.0.3"
+  },
+  "devDependencies": {
+    "@lyonbot/markdown-corpus": "workspace:*"
+  }
+}
