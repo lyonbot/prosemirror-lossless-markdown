@@ -268,6 +268,11 @@ const select = $<HTMLSelectElement>('sample')
 for (const s of samples) select.append(new Option(s.name, s.name, false, s.name === defaultSampleName))
 select.addEventListener('change', () => loadSample(select.value))
 
+const breaksToggle = $<HTMLInputElement>('show-breaks')
+breaksToggle.addEventListener('change', () => {
+  $('wysiwyg').classList.toggle('show-soft-breaks', breaksToggle.checked)
+})
+
 const constraintsToggle = $<HTMLInputElement>('constraints')
 constraintsToggle.addEventListener('change', () => {
   wysiwyg.setConstraints(constraintsToggle.checked ? constraints : null)

@@ -68,7 +68,8 @@ body { background: var(--bg); color: var(--fg); font-size: 14px; }
 .ProseMirror img { max-width: 100%; }
 .ProseMirror-selectednode { outline: 2px solid var(--accent); }
 
-[data-soft-break]::before { content: '↵'; font-size: 0.7em; color: var(--muted); opacity: 0.6; vertical-align: 0.15em; margin-right: 1px; }
+/* A soft break is always a node in the document; this only decides whether its position is marked. */
+.show-soft-breaks [data-soft-break]::before { content: '↵'; font-size: 0.7em; color: var(--muted); opacity: 0.6; vertical-align: 0.15em; margin-right: 1px; }
 
 .raw-chip { color: var(--muted); background: var(--bg-alt); border: 1px dashed var(--border); border-radius: 4px; font-size: 12px; white-space: pre-wrap; }
 div.raw-chip { margin: 0.5em 0; padding: 3px 8px; }
