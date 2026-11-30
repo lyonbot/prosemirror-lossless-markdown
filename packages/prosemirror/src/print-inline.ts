@@ -17,6 +17,12 @@ export interface InlineOptions {
   after?: string
   /** Whether the output starts at the start of a line (block start or after a break). Default true. */
   lineStart?: boolean
+  /**
+   * Whether text at a line start could be read as block syntax (`#`, `>`,
+   * list markers, fences, …) and must be escaped. Default true; false where
+   * only inline syntax is parsed, as in table cells.
+   */
+  blockSyntax?: boolean
   /** Whether the output ends at the end of a line (block end or before a break). Default true. */
   lineEnd?: boolean
   /** Whether the output starts on the first line of its block (setext underline look-alikes only matter later). Default true. */
@@ -123,9 +129,8 @@ function buildPieces(nodes: readonly Node[], ctx: PrintContext, ambient: readonl
     }
     if (node.isText) pieces.push({ k: 'text', text: node.text!, inLink: node.marks.some((m) => m.type.name === 'link') })
     else {
-      const printer = ctx.printers.inlines[node.type.name]
-      if (!printer) throw new MissingPrinterError('node', node.type.name)
-      const text = printer(node, ctx)
+      const text = ctx.printers.inlines[node.type.name]?.(node, ctx)
+      if (text === undefined) throw new MissingPrinterError('node', node.type.name)
       pieces.push(text.endsWith('\n') ? { k: 'break', text } : { k: 'raw', text })
     }
     i++
@@ -134,10 +139,10 @@ function buildPieces(nodes: readonly Node[], ctx: PrintContext, ambient: readonl
   return pieces
 }
 
-/** Emphasis-like delimiters (runs of `*` or `_`) get flanking checks; anything else is raw syntax. */
+/** Emphasis-like delimiters (runs of `*`, `_` or `~`) get flanking checks; anything else is raw syntax. */
 function pushDelim(pieces: Piece[], text: string, occ: Occurrence, open: boolean): void {
   if (text === '') return
-  if (/^(?:\*+|_+)$/.test(text)) pieces.push({ k: 'delim', text, occ, open })
+  if (/^(?:\*+|_+|~+)$/.test(text)) pieces.push({ k: 'delim', text, occ, open })
   else pieces.push({ k: 'raw', text })
 }
 
@@ -169,6 +174,7 @@ function assemble(pieces: readonly Piece[], ctx: PrintContext, opts: InlineOptio
         prev: lastChar(),
         next: nextChar,
         lineStart,
+        blockSyntax: opts.blockSyntax !== false,
         lineEnd: atLineEnd,
         firstLine,
         strict,
@@ -215,6 +221,7 @@ interface EscapeContext {
   prev: string
   next: string
   lineStart: boolean
+  blockSyntax: boolean
   lineEnd: boolean
   firstLine: boolean
   strict: boolean
@@ -244,7 +251,7 @@ export function escapeText(text: string, c: EscapeContext): string {
   const encodeAt = new Set<number>()
   const len = clean.length
 
-  if (c.lineStart) lineStartEscapes(clean, c, escapeAt, encodeAt)
+  if (c.lineStart && c.blockSyntax) lineStartEscapes(clean, c, escapeAt, encodeAt)
   if ((c.lineStart || c.encodeLead) && /[ \t]/.test(clean[0] ?? '')) encodeAt.add(0)
   if ((c.lineEnd || c.encodeTrail) && /[ \t]/.test(clean[len - 1] ?? '')) encodeAt.add(len - 1)
   if (c.guard && /[([]/.test(clean[0] ?? '')) escapeAt.add(0)
@@ -289,6 +296,7 @@ export function escapeText(text: string, c: EscapeContext): string {
     }
     if (esc) escapeAt.add(i)
   }
+  for (const escaper of c.defs.textEscapes) for (const i of escaper(clean, { before: c.prev, after: c.next, inLink: c.inLink, strict: c.strict })) escapeAt.add(i)
 
   let out = ''
   for (let i = 0; i < len; i++) {

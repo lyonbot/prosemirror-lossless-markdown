@@ -12,6 +12,8 @@ export interface InlineState {
   marks: MarkSpan[]
   cursor: number
   pos: number
+  /** Characters a backslash escapes inside code spans (GFM table cells: `|`); none in CommonMark. */
+  codeEscapes?: string
 }
 
 /** Empty state for a textblock whose content starts at source offset `from`. */
@@ -133,14 +135,20 @@ const ABSORBABLE = /^[ \t>]*$/
 /**
  * Normalise a finished segment list into an {@link InlineMap} and the content
  * range it tiles: trivia next to a break or line-ending unit is folded into it,
- * adjacent literals are merged, and trivia at either edge is dropped from the
- * content range.
+ * adjacent literals are merged (except at the edge of a mark without
+ * delimiters), and trivia at either edge is dropped from the content range.
  */
 export function finishInline(source: string, state: InlineState, from: number): InlineMap & { contentFrom: number; contentTo: number } {
   const segs = state.segments.map((s) => ({ ...s }))
   const isLine = (s: InlineSegment | undefined) => s !== undefined && (s.kind === 'break' || (s.kind === 'unit' && s.unit === 'lineEnding'))
   const absorbable = (s: InlineSegment | undefined) => s !== undefined && s.kind === 'trivia' && ABSORBABLE.test(source.slice(s.from, s.to))
 
+  // Edges of marks written without delimiters (GFM literal autolinks): literals must not merge across them.
+  const edges = new Set<number>()
+  for (const m of state.marks) {
+    if (m.open.from === m.open.to) edges.add(m.open.from)
+    if (m.close.from === m.close.to) edges.add(m.close.from)
+  }
   const out: InlineSegment[] = []
   for (const seg of segs) {
     const last = out[out.length - 1]
@@ -149,7 +157,7 @@ export function finishInline(source: string, state: InlineState, from: number): 
       // Trivia before the first content is the first line's own prefix: it stays trivia and is trimmed below.
       if (out.some((s) => s.kind !== 'trivia')) while (absorbable(out[out.length - 1])) seg.from = out.pop()!.from
       out.push(seg)
-    } else if (seg.kind === 'literal' && last?.kind === 'literal' && last.to === seg.from) {
+    } else if (seg.kind === 'literal' && last?.kind === 'literal' && last.to === seg.from && !edges.has(seg.from)) {
       last.to = seg.to
       last.size += seg.size
     } else out.push(seg)

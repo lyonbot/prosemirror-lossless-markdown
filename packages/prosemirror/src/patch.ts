@@ -1,7 +1,8 @@
 import type { Node } from 'prosemirror-model'
+import type { NodePatching, PatchEnv } from './extension.ts'
 import type { Bound } from './from-markdown.ts'
 import { type Edit, patchTextblock } from './patch-inline.ts'
-import { gapBetween, isEmptyParagraph, leadingBlankLines, listMarkerOf, printSequence } from './print-block.ts'
+import { gapBetween, isEmptyParagraph, listMarkerOf, printSequence } from './print-block.ts'
 import type { PrintContext } from './print-context.ts'
 import type { BlockSource } from './source-tree.ts'
 import { columnAt } from './syntax.ts'
@@ -22,14 +23,14 @@ export interface PatchResult {
   dirty: Map<number, DirtyInfo>
 }
 
-/** Containers whose children can be patched individually: those whose continuation-line prefix is known. */
-const PATCHABLE = new Set(['doc', 'blockquote', 'bullet_list', 'ordered_list', 'list_item'])
 const isListType = (name: string) => name === 'bullet_list' || name === 'ordered_list'
 
 interface State {
   source: string
   eol: string
   ctx: PrintContext
+  /** Patching behaviour by node type; containers listed there have their children patched individually. */
+  patching: Readonly<Record<string, NodePatching>>
 }
 
 /** A container being patched: its new node and what new lines inside it start with. */
@@ -60,8 +61,15 @@ const isPlaceholder = (src: BlockSource) => src.from === src.to
  * inserted run is joined to its neighbour with the canonical gap (one blank
  * line, none in tight lists) and keeps the original gap on its other side.
  */
-export function patchDocument(base: Bound, doc: Node, ctx: PrintContext, eol: string, levels: ReadonlyMap<number, PatchLevel>): PatchResult {
-  const st: State = { source: base.source, eol, ctx }
+export function patchDocument(
+  base: Bound,
+  doc: Node,
+  ctx: PrintContext,
+  patching: Readonly<Record<string, NodePatching>>,
+  eol: string,
+  levels: ReadonlyMap<number, PatchLevel>,
+): PatchResult {
+  const st: State = { source: base.source, eol, ctx, patching }
   const dirty = new Map<number, DirtyInfo>()
   const edits: Edit[] = []
   const root: Container = { node: doc, src: base.tree, prefix: '', tight: false, level: 'inline' }
@@ -75,7 +83,8 @@ interface TopLevel {
   dirty: Map<number, DirtyInfo>
 }
 
-type Op = { kind: 'keep' | 'pair'; oi: number; ni: number } | { kind: 'group'; olds: number[]; news: number[] }
+/** How a child of the old container corresponds to the new one: unchanged, changed in place, or a replaced run. */
+export type Op = { kind: 'keep' | 'pair'; oi: number; ni: number } | { kind: 'group'; olds: number[]; news: number[] }
 
 function children(node: Node): Node[] {
   const out: Node[] = []
@@ -84,7 +93,7 @@ function children(node: Node): Node[] {
 }
 
 /** Align children by identity, then pair same-typed leftovers from both ends. */
-function align(oldNode: Node, oldSrc: BlockSource, newNode: Node): Op[] {
+export function alignChildren(oldNode: Node, oldSrc: BlockSource, newNode: Node): Op[] {
   const A = children(oldNode)
   const B = children(newNode)
   let i = 0
@@ -155,7 +164,7 @@ function lcs(A: Node[], B: Node[], a0: number, a1: number, b0: number, b1: numbe
  * must be printed with the container's own syntax); the caller then reprints it.
  */
 function patchChildren(oldNode: Node, c: Container, st: State, out: Edit[], top: TopLevel | null): boolean {
-  let ops = align(oldNode, c.src, c.node)
+  let ops = alignChildren(oldNode, c.src, c.node)
   if (top) ops = forceGroups(ops, top.levels)
   const oldSrc = (i: number) => c.src.children[i]!
 
@@ -212,6 +221,14 @@ function forceGroups(ops: Op[], levels: ReadonlyMap<number, PatchLevel>): Op[] {
 
 /** Patch one old child into its paired new child; false when it must be reprinted instead. */
 function patchPair(oldChild: Node, src: BlockSource, newChild: Node, c: Container, level: PatchLevel, st: State, out: Edit[]): boolean {
+  const behaviour = st.patching[newChild.type.name]
+  if (behaviour?.patch) {
+    if (level === 'block') return false
+    const edits = behaviour.patch(oldChild, src, newChild, patchEnv(c, level, st))
+    if (!edits) return false
+    out.push(...edits)
+    return true
+  }
   if (oldChild.isTextblock) {
     if (!oldChild.sameMarkup(newChild)) return false
     const edits = patchTextblock(oldChild, src, newChild, { source: st.source, eol: st.eol, prefix: c.prefix, ctx: st.ctx, headingFrom: src.from }, level === 'textblock')
@@ -219,44 +236,43 @@ function patchPair(oldChild: Node, src: BlockSource, newChild: Node, c: Containe
     out.push(...edits)
     return true
   }
-  const name = newChild.type.name
-  if (!PATCHABLE.has(name) || !sameContainerMarkup(oldChild, newChild)) return false
-  const inner: Container = { node: newChild, src, prefix: childPrefix(oldChild, src, c, st), tight: childTight(newChild, c), level }
+  const container = behaviour?.container
+  const attrEdits = container ? containerAttrEdits(oldChild, newChild, src, behaviour, st) : null
+  if (!container || !attrEdits) return false
+  const inner: Container = {
+    node: newChild,
+    src,
+    prefix: container.prefix(oldChild, src, st.source, c.prefix),
+    tight: container.tight?.(newChild, c.tight) ?? false,
+    level,
+  }
+  // Attribute edits go first: one inserting at the content start must precede a child edit starting there.
+  out.push(...attrEdits)
   return patchChildren(oldChild, inner, st, out, null)
 }
 
-/** Container attrs equal, except that an ordered list's `start` may differ (fixed up by {@link fixListStart}). */
-function sameContainerMarkup(a: Node, b: Node): boolean {
-  if (a.sameMarkup(b)) return true
-  if (a.type !== b.type || a.type.name !== 'ordered_list') return false
-  return a.type.create({ ...a.attrs, start: b.attrs.start }).sameMarkup(b)
-}
-
-function childTight(child: Node, c: Container): boolean {
-  if (isListType(child.type.name)) return child.attrs.tight !== false
-  if (child.type.name === 'list_item') return c.tight
-  return false
+/** The environment a custom {@link NodePatching.patch} runs in. */
+function patchEnv(c: Container, level: PatchLevel, st: State): PatchEnv {
+  return {
+    source: st.source,
+    eol: st.eol,
+    prefix: c.prefix,
+    ctx: st.ctx,
+    level: level === 'textblock' ? 'textblock' : 'inline',
+    patchTextblock: (old, src, next, options = {}) =>
+      patchTextblock(old, src, next, { ...options, source: st.source, eol: st.eol, prefix: c.prefix, ctx: options.ctx ?? st.ctx }, level === 'textblock'),
+  }
 }
 
 /**
- * Prefix of new lines inside an existing child container. List item
- * indentation is the column of its content on the marker line relative to the
- * parent prefix, at least the marker width plus one.
+ * Source edits for a container's attribute change, or `null` when it cannot
+ * be patched. An ordered list's `start` is fixed up by {@link fixListStart}.
  */
-function childPrefix(child: Node, src: BlockSource, c: Container, st: State): string {
-  switch (child.type.name) {
-    case 'blockquote':
-      return `${c.prefix}> `
-    case 'list_item': {
-      const marker = /^(?:\d{1,9}[.)]|[-+*])/.exec(st.source.slice(src.from, src.from + 10))?.[0] ?? '-'
-      const rest = st.source[src.contentFrom]
-      const empty = src.contentFrom === src.to || rest === undefined || rest === '\n' || rest === '\r'
-      const width = empty ? marker.length + 1 : Math.max(marker.length + 1, columnAt(st.source, src.contentFrom) - c.prefix.length)
-      return c.prefix + ' '.repeat(width)
-    }
-    default:
-      return c.prefix
-  }
+function containerAttrEdits(a: Node, b: Node, src: BlockSource, behaviour: NodePatching, st: State): Edit[] | null {
+  if (a.sameMarkup(b)) return []
+  if (a.type !== b.type) return null
+  if (a.type.name === 'ordered_list' && a.type.create({ ...a.attrs, start: b.attrs.start }).sameMarkup(b)) return []
+  return behaviour.patchAttrs?.(a, b, src, st.source) ?? null
 }
 
 /** The number written on an ordered list item's marker. */
@@ -306,11 +322,12 @@ function applyGroup(
   const isList = isListType(c.node.type.name)
   const gap = (a: Node | null, b: Node | null) => (isList ? (c.tight ? 0 : 1) : a && b ? gapBetween(a, b, c.tight) : 1)
   const empties = c.tight ? 0 : 1
-  const begin = (src: BlockSource) => lineContentStart(st.source, src.from, c.prefix.length)
+  const begin = (src: BlockSource) => lineContentStart(st.source, src.from, c.prefix.length, c.src.contentFrom)
 
   // Without a printed sibling before them, leading empty paragraphs become blank lines at the container start.
   const leading = printed.first ? printed.leading : printed.trailing
-  const lead = prevNode ? [] : Array<string>(leadingBlankLines(c.node, leading)).fill('')
+  const maxLeading = st.patching[c.node.type.name]?.container?.leadingBlankLines ?? 0
+  const lead = prevNode ? [] : Array<string>(Math.min(maxLeading, leading)).fill('')
   if (real.length > 0) {
     const from = begin(c.src.children[real[0]!]!)
     const to = c.src.children[real[real.length - 1]!]!.to
@@ -352,11 +369,12 @@ function applyGroup(
 /**
  * Where a block's first line content starts: before indentation that lies
  * beyond the container prefix (`width` columns), which belongs to the block's
- * own layout and must be replaced with it.
+ * own layout and must be replaced with it, but not before `floor` (the
+ * container's content start: what precedes it is the container's own syntax).
  */
-function lineContentStart(source: string, from: number, width: number): number {
+function lineContentStart(source: string, from: number, width: number, floor: number): number {
   let o = from
-  while (o > 0 && (source[o - 1] === ' ' || source[o - 1] === '\t') && columnAt(source, o - 1) >= width) o--
+  while (o > floor && (source[o - 1] === ' ' || source[o - 1] === '\t') && columnAt(source, o - 1) >= width) o--
   return o
 }
 

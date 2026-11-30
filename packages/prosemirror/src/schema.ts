@@ -1,4 +1,4 @@
-import { type MarkSpec, type MarkType, type NodeSpec, type NodeType, Schema } from 'prosemirror-model'
+import type { MarkSpec, MarkType, NodeSpec, NodeType } from 'prosemirror-model'
 
 /**
  * Node and mark specs may list, under `styleAttrs`, the names of attrs that are
@@ -20,7 +20,8 @@ export function styleAttrs(type: NodeType | MarkType): readonly string[] {
   return type.spec.styleAttrs ?? []
 }
 
-const nodes: Record<string, NodeSpec> = {
+/** CommonMark node specs, in schema order. */
+export const commonmarkNodes: Record<string, NodeSpec> = {
   doc: { content: 'block+' },
 
   paragraph: {
@@ -147,7 +148,11 @@ const nodes: Record<string, NodeSpec> = {
 
   text: { group: 'inline' },
 
-  /** `style`: `spaces` (two or more trailing spaces) or `backslash`. */
+  /**
+   * `style`: `spaces` (two or more trailing spaces), `backslash`, or an HTML
+   * spelling such as `<br>` / `<br />` where an extension reads inline `<br>`
+   * as a line break.
+   */
   hard_break: {
     group: 'inline',
     inline: true,
@@ -199,7 +204,8 @@ const nodes: Record<string, NodeSpec> = {
   },
 }
 
-const marks: Record<string, MarkSpec> = {
+/** CommonMark mark specs, in schema order (outermost first). */
+export const commonmarkMarks: Record<string, MarkSpec> = {
   /** `kind`: `inline`, `full`, `collapsed`, `shortcut` or `autolink`; `label`: reference label as written. Both hints. */
   link: {
     attrs: { href: {}, title: { default: null }, kind: { default: 'inline' }, label: { default: null } },
@@ -234,6 +240,3 @@ const marks: Record<string, MarkSpec> = {
     toDOM: () => ['code', 0],
   },
 }
-
-/** CommonMark schema. Inline content of paragraphs and headings may hold any inline node and mark. */
-export const schema = new Schema({ nodes, marks })

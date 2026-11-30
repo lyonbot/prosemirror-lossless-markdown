@@ -2,7 +2,7 @@ import type { Mark, Node } from 'prosemirror-model'
 import { EditorState } from 'prosemirror-state'
 import { liftTarget } from 'prosemirror-transform'
 import { describe, expect, it } from 'vitest'
-import { type Escalation, fromMarkdown, schema, toMarkdown } from '../src/index.ts'
+import { type Escalation, createMarkdown, fromMarkdown, schema, toMarkdown } from '../src/index.ts'
 import { checkBound, edit, posOf } from './edit-helpers.ts'
 
 const n = schema.node.bind(schema)
@@ -178,9 +178,10 @@ describe('toMarkdown with base: block edits', () => {
 
 describe('toMarkdown with base: printers', () => {
   it('a node type without a printer is an error naming the type', () => {
-    const b = fromMarkdown('a\n\n---\n')
-    const tr = EditorState.create({ doc: b.doc }).tr.insert(3, p(t('x')))
-    expect(() => toMarkdown(tr.doc, b, { printers: { blocks: { paragraph: undefined } } })).toThrow(/node type "paragraph"/)
+    const md = createMarkdown({ extensions: [{ name: 'widget', nodes: { widget: { group: 'block', atom: true } } }] })
+    const b = md.fromMarkdown('a\n\n---\n')
+    const tr = EditorState.create({ doc: b.doc }).tr.insert(3, md.schema.node('widget'))
+    expect(() => md.toMarkdown(tr.doc, b)).toThrow(/node type "widget"/)
   })
 })
 

@@ -2,7 +2,7 @@ import type { Nodes, Parent } from 'mdast'
 import { fromMarkdown as parseMdast } from 'mdast-util-from-markdown'
 import type { Node } from 'prosemirror-model'
 import { expect } from 'vitest'
-import { type BlockSource, type Bound, createSourceMap } from '../src/index.ts'
+import { type BlockSource, type Bound, type Markdown, commonmarkMarkdown, createSourceMap } from '../src/index.ts'
 
 /** Visit every block node with its source description and the document position of its content start. */
 export function eachBlock(node: Node, src: BlockSource, start: number, f: (node: Node, src: BlockSource, start: number) => void): void {
@@ -104,7 +104,8 @@ export function checkSegments(bound: Bound): void {
         case 'atom': {
           const child = node.childAfter(seg.pos).node
           expect(seg.size, where).toBe(1)
-          expect(child?.type.name, where).toMatch(seg.kind === 'break' ? /^(soft|hard)_break$/ : /^(image|html_inline)$/)
+          if (seg.kind === 'break') expect(child?.type.name, where).toMatch(/^(soft|hard)_break$/)
+          else expect(child?.isLeaf && !child.isText, where).toBe(true)
           break
         }
         default:
@@ -118,9 +119,10 @@ export function checkSegments(bound: Bound): void {
   })
 }
 
-/** The document's text equals what mdast decodes from the source. */
-export function checkText(bound: Bound): void {
-  expect(docText(bound)).toBe(mdastText(parseMdast(bound.source)))
+/** The document's text equals what mdast decodes from the source (parsed with `md`'s syntax extensions). */
+export function checkText(bound: Bound, md: Markdown = commonmarkMarkdown): void {
+  const options = { extensions: md.extensions.flatMap((e) => e.micromark ?? []), mdastExtensions: md.extensions.flatMap((e) => e.mdast ?? []) }
+  expect(docText(bound)).toBe(mdastText(parseMdast(bound.source, options)))
 }
 
 /** Positions inside textblocks round-trip through offsets; toOffset is monotonic. */

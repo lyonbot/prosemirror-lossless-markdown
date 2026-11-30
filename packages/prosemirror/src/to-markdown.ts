@@ -1,17 +1,12 @@
 import type { Node } from 'prosemirror-model'
-import { type Bound, type FromMarkdownOptions, fromMarkdown } from './from-markdown.ts'
+import type { Config } from './config.ts'
+import { type Bound, parseMarkdown } from './from-markdown.ts'
 import { type PatchLevel, applyEdits, patchDocument } from './patch.ts'
-import { definitionLines, isEmptyParagraph, mergePrinters } from './print-block.ts'
-import { MissingPrinterError, type PrintContext, type Printers, createPrintContext } from './print-context.ts'
+import { definitionLines, isEmptyParagraph } from './print-block.ts'
+import { MissingPrinterError, type PrintContext, createPrintContext } from './print-context.ts'
 import { rebind } from './rebind.ts'
 import { semanticEq } from './semantic-eq.ts'
 import { dominantLineEnding } from './syntax.ts'
-
-/** Options of {@link toMarkdown}: the parse options the output is verified with, plus printer overrides. */
-export interface ToMarkdownOptions extends FromMarkdownOptions {
-  /** Handler tables merged over the defaults; see {@link Printers}. */
-  printers?: Partial<{ [K in keyof Printers]: Partial<Printers[K]> }>
-}
 
 /**
  * How much of the source had to be regenerated, from least to most:
@@ -24,7 +19,7 @@ export interface ToMarkdownOptions extends FromMarkdownOptions {
  */
 export type Escalation = 'none' | 'inline' | 'textblock' | 'block' | 'document'
 
-/** Result of {@link toMarkdown}. A type alias (not an interface) so it stays assignable to index-signature shapes. */
+/** Result of {@link serialise}. A type alias (not an interface) so it stays assignable to index-signature shapes. */
 export type ToMarkdownResult = {
   markdown: string
   /**
@@ -51,13 +46,12 @@ export type ToMarkdownResult = {
  * Never throws for a schema-valid document whose node and mark types all have
  * printers; a document Markdown cannot express gives `faithful: false`.
  */
-export function toMarkdown(doc: Node, base?: Bound, options: ToMarkdownOptions = {}): ToMarkdownResult {
-  const parseOptions: FromMarkdownOptions = { ...options, schema: options.schema ?? doc.type.schema }
+export function serialise(doc: Node, base: Bound | undefined, config: Config): ToMarkdownResult {
   if (base && doc === base.doc) return { markdown: base.source, bound: base, faithful: true, escalation: 'none' }
-  const printers = mergePrinters(options.printers)
-  const ctx = createPrintContext(doc, printers, parseOptions, { escape: 'minimal', markers: 'hint' })
-  if (!base) return finish(doc, printDocument(doc, ctx, '\n'), parseOptions, 'document')
-  return patch(doc, base, ctx, parseOptions)
+  const parse = (source: string) => parseMarkdown(source, config)
+  const ctx = createPrintContext(doc, config.printers, parse, config.textEscapes, { escape: 'minimal', markers: 'hint' })
+  if (!base) return finish(doc, printDocument(doc, ctx, '\n'), ctx, 'document')
+  return patch(doc, base, ctx, config)
 }
 
 /** Patch attempts before giving up on locality and printing the whole document. */
@@ -82,7 +76,7 @@ const NEXT: Record<PatchLevel, PatchLevel | null> = { inline: 'textblock', textb
  *    not faithful either, the last patched output is returned (it disturbs the
  *    rest of the source least).
  */
-function patch(doc: Node, base: Bound, ctx: PrintContext, parseOptions: FromMarkdownOptions): ToMarkdownResult {
+function patch(doc: Node, base: Bound, ctx: PrintContext, config: Config): ToMarkdownResult {
   const eol = dominantLineEnding(base.source)
   const levels = new Map<number, PatchLevel>()
   let fallback: ToMarkdownResult | null = null
@@ -90,7 +84,7 @@ function patch(doc: Node, base: Bound, ctx: PrintContext, parseOptions: FromMark
     let result: ReturnType<typeof patchDocument>
     let markdown: string
     try {
-      result = patchDocument(base, doc, ctx, eol, levels)
+      result = patchDocument(base, doc, ctx, config.patching, eol, levels)
       markdown = applyEdits(base.source, result.edits)
     } catch (error) {
       // A missing printer is the caller's error; anything else falls back to printing the whole document.
@@ -98,14 +92,14 @@ function patch(doc: Node, base: Bound, ctx: PrintContext, parseOptions: FromMark
       break
     }
     const escalation = [...result.dirty.values()].reduce<Escalation>((a, d) => (ORDER.indexOf(d.level) > ORDER.indexOf(a) ? d.level : a), result.edits.length ? 'inline' : 'none')
-    const res = finish(doc, markdown, parseOptions, escalation)
+    const res = finish(doc, markdown, ctx, escalation)
     if (res.faithful) return res
     fallback = res
-    const expressible = (i: number) => isolatedFaithful(doc.child(i), ctx, parseOptions)
+    const expressible = (i: number) => isolatedFaithful(doc.child(i), ctx)
     if (!escalate(levels, result.dirty, badRange(doc, res.bound.doc), doc.childCount, expressible)) break
   }
   const bom = base.source.startsWith('\uFEFF') ? '\uFEFF' : ''
-  const full = finish(doc, bom + printDocument(doc, ctx, eol), parseOptions, 'document')
+  const full = finish(doc, bom + printDocument(doc, ctx, eol), ctx, 'document')
   return full.faithful || !fallback ? full : fallback
 }
 
@@ -133,9 +127,9 @@ function badRange(doc: Node, parsed: Node): [number, number] {
  * document's definitions). A bad block that does not is inexpressible, and
  * reprinting its neighbours would not help.
  */
-function isolatedFaithful(node: Node, ctx: PrintContext, parseOptions: FromMarkdownOptions): boolean {
+function isolatedFaithful(node: Node, ctx: PrintContext): boolean {
   const lines = ctx.printBlock(node, { parent: node.type.schema.topNodeType.create(), prev: null, next: null, gapBefore: 0, prevMarker: null, nextMarker: null })
-  const parsed = fromMarkdown(`${lines.join('\n')}\n\n${definitionLines(ctx)}`, parseOptions).doc
+  const parsed = ctx.parse(`${lines.join('\n')}\n\n${definitionLines(ctx)}`).doc
   const first = parsed.firstChild
   return isEmptyParagraph(node) || (first !== null && semanticEq(first, node))
 }
@@ -181,8 +175,8 @@ export function printDocument(doc: Node, ctx: PrintContext, eol: string): string
   return lines.length === 0 ? '' : lines.join(eol) + eol
 }
 
-function finish(doc: Node, markdown: string, parseOptions: FromMarkdownOptions, escalation: Escalation): ToMarkdownResult {
-  const parsed = fromMarkdown(markdown, parseOptions)
+function finish(doc: Node, markdown: string, ctx: PrintContext, escalation: Escalation): ToMarkdownResult {
+  const parsed = ctx.parse(markdown)
   const faithful = semanticEq(parsed.doc, doc)
   return { markdown, bound: faithful ? rebind(doc, parsed) : parsed, faithful, escalation }
 }

@@ -1,45 +1,18 @@
 import { allSamples, commonmarkExamples } from '@lyonbot/markdown-corpus'
 import { describe, expect, it } from 'vitest'
-import { type Bound, fromMarkdown, semanticEq } from '../src/index.ts'
-import { checkMapping, checkSegments, checkText, checkTree } from './invariants.ts'
+import { commonmarkMarkdown, fromMarkdown, semanticEq } from '../src/index.ts'
+import { gfmMarkdown } from './gfm-instance.ts'
+import { corpusSuite } from './suites/corpus-suite.ts'
 
-/**
- * Samples whose conversion needs an `opaque` fallback unit, by name. Every
- * entry is a known approximation; the target is none.
- */
-const OPAQUE_FALLBACKS: Record<string, string> = {}
+describe('commonmark', () => {
+  corpusSuite(commonmarkMarkdown, allSamples, {})
 
-const bounds = new Map<string, Bound>()
-const bind = (name: string, markdown: string): Bound => {
-  let b = bounds.get(name)
-  if (!b) bounds.set(name, (b = fromMarkdown(markdown)))
-  return b
-}
-
-describe.each(allSamples)('$name', ({ name, markdown }) => {
-  it('converts to a valid document', () => bind(name, markdown).doc.check())
-  it('source tree mirrors the document with nested, ordered ranges', () => checkTree(bind(name, markdown)))
-  it('inline segments tile the content and decode to the document text', () => checkSegments(bind(name, markdown)))
-  it('document text equals the text mdast decodes', () => checkText(bind(name, markdown)))
-  it('positions round-trip through offsets; toOffset is monotonic', () => checkMapping(bind(name, markdown)))
-  it('is semantically equal to a reparse of itself', () => {
-    expect(semanticEq(bind(name, markdown).doc, fromMarkdown(markdown).doc)).toBe(true)
+  it('opaque fallbacks never occur in CommonMark spec examples', () => {
+    for (const { markdown } of commonmarkExamples) expect(fromMarkdown(markdown).diagnostics).toEqual([])
   })
 })
 
-describe('opaque fallbacks', () => {
-  it('are limited to the explicit list', () => {
-    const hits: Record<string, string> = {}
-    for (const { name, markdown } of allSamples) {
-      if (bind(name, markdown).diagnostics.length > 0) hits[name] = OPAQUE_FALLBACKS[name] ?? JSON.stringify(bind(name, markdown).diagnostics)
-    }
-    expect(hits).toEqual(OPAQUE_FALLBACKS)
-  })
-
-  it('never occur in CommonMark spec examples', () => {
-    expect(commonmarkExamples.filter((s) => s.name in OPAQUE_FALLBACKS)).toEqual([])
-  })
-})
+describe('gfm', () => corpusSuite(gfmMarkdown, allSamples, {}))
 
 describe('style-only differences', () => {
   it.each([

@@ -2,6 +2,7 @@ import type { CstNode } from '@lyonbot/markdown-cst'
 import type { Code, Definition, Heading, Html, List, ListItem, Nodes, Parent } from 'mdast'
 import type { Node } from 'prosemirror-model'
 import { type ConvertContext, rangeOf } from './context.ts'
+import type { BlockConverter } from './extension.ts'
 import { convertInlineChildren } from './inline.ts'
 import { type InlineState, createInlineState, fillTo, finishInline, pushSegment } from './segments.ts'
 import type { BlockSource, SourceRange } from './source-tree.ts'
@@ -12,12 +13,15 @@ export interface Converted {
   source: BlockSource
 }
 
-/** Converts one mdast flow node into zero or more blocks. */
-export type BlockHandler = (node: Nodes, ctx: ConvertContext) => Converted[]
-
-/** Convert a list of mdast flow nodes in order. */
+/** Convert a list of mdast flow nodes in order, each by the first converter that does not decline. */
 export function convertBlocks(children: readonly Nodes[], ctx: ConvertContext): Converted[] {
-  return children.flatMap((child) => (ctx.blockHandlers[child.type] ?? unknownBlock)(child, ctx))
+  return children.flatMap((child) => {
+    for (const convert of ctx.blockConverters[child.type] ?? []) {
+      const out = convert(child, ctx)
+      if (out) return out
+    }
+    return unknownBlock(child, ctx)
+  })
 }
 
 /**
@@ -30,11 +34,13 @@ export function convertContainerContent(children: readonly Nodes[], ctx: Convert
   return [{ node: ctx.schema.nodes.paragraph!.create(), source: { from: at, to: at, contentFrom: at, contentTo: at, children: [], inline: { segments: [], marks: [] } } }]
 }
 
-function atom(node: Node, r: SourceRange): Converted {
+/** A leaf block whose whole source is `r`. */
+export function atom(node: Node, r: SourceRange): Converted {
   return { node, source: { ...r, contentFrom: r.from, contentTo: r.to, children: [], inline: null } }
 }
 
-function container(ctx: ConvertContext, node: Node, r: SourceRange, contentFrom: number, children: Converted[]): Converted {
+/** A container block: `r` is its source, `contentFrom` where its content starts (after its opening marker). */
+export function container(ctx: ConvertContext, node: Node, r: SourceRange, contentFrom: number, children: Converted[]): Converted {
   const to = trimEnd(ctx.source, r.to, Math.max(contentFrom, children[children.length - 1]?.source.to ?? contentFrom))
   return { node, source: { from: r.from, to, contentFrom, contentTo: to, children: children.map((c) => c.source), inline: null } }
 }
@@ -44,14 +50,29 @@ function container(ctx: ConvertContext, node: Node, r: SourceRange, contentFrom:
  * end of the input, and its containers). Block ranges exclude such trailing
  * whitespace, but never shrink below `floor`.
  */
-function trimEnd(source: string, to: number, floor: number): number {
+export function trimEnd(source: string, to: number, floor: number): number {
   while (to > floor && ' \t\r\n'.includes(source[to - 1]!)) to--
   return to
 }
 
+/** Options of {@link textblock}. */
+export interface TextblockOptions {
+  /** Characters a backslash escapes inside code spans of this text block (`|` in GFM table cells). */
+  codeEscapes?: string
+}
+
 /** Build a textblock from mdast phrasing children whose source lies in `content`. */
-function textblock(ctx: ConvertContext, type: string, attrs: Record<string, unknown> | null, r: SourceRange, children: readonly Nodes[], content: SourceRange): Converted {
+export function textblock(
+  ctx: ConvertContext,
+  type: string,
+  attrs: Record<string, unknown> | null,
+  r: SourceRange,
+  children: readonly Nodes[],
+  content: SourceRange,
+  options: TextblockOptions = {},
+): Converted {
   const state = createInlineState(content.from)
+  if (options.codeEscapes) state.codeEscapes = options.codeEscapes
   convertInlineChildren(children, ctx, state, [], content.to)
   return finishTextblock(ctx, type, attrs, r, state, content.from)
 }
@@ -96,9 +117,9 @@ function list(node: Nodes, ctx: ConvertContext): Converted[] {
   const r = rangeOf(node)
   const l = node as List
   const tight = !(l.spread || l.children.some((item) => item.spread))
-  const items = l.children.map((item, i) => {
+  const items = l.children.flatMap((item, i) => {
     const next = l.children[i + 1]
-    return listItem(item, ctx, next ? rangeOf(next).from : Number.POSITIVE_INFINITY)
+    return convertBlocks([clipEnd(item, next ? rangeOf(next).from : Number.POSITIVE_INFINITY)], ctx)
   })
   const firstMarker = ctx.findCst('listItemMarker', r.from, r.to)
   const marker = firstMarker ? ctx.source.slice(firstMarker.start, firstMarker.end) : ''
@@ -108,14 +129,27 @@ function list(node: Nodes, ctx: ConvertContext): Converted[] {
   return [container(ctx, node2, r, r.from, items)]
 }
 
-/** `limit`: start of the next item; mdast may end an item past it. */
-function listItem(item: ListItem, ctx: ConvertContext, limit: number): Converted {
-  const { from, to } = rangeOf(item)
-  const r = { from, to: Math.min(to, Math.max(limit, from)) }
+/** A copy of `node` ending no later than `limit` (but not before its start): mdast may end a list item past the next one's start. */
+function clipEnd<T extends Nodes>(node: T, limit: number): T {
+  const { from, to } = rangeOf(node)
+  if (!node.position || to <= Math.max(limit, from)) return node
+  return { ...node, position: { ...node.position, end: { ...node.position.end, offset: Math.max(limit, from) } } }
+}
+
+function listItem(node: Nodes, ctx: ConvertContext): Converted[] {
+  return [convertListItem(node as ListItem, ctx)]
+}
+
+/**
+ * Convert a list item. Its content starts at `contentFrom` (default: after
+ * the marker and its whitespace); `attrs` are the `list_item` attrs.
+ */
+export function convertListItem(item: ListItem, ctx: ConvertContext, attrs: Record<string, unknown> | null = null, contentFrom?: number): Converted {
+  const r = rangeOf(item)
   const prefix = ctx.findCst('listItemPrefix', r.from, r.to)
-  const contentFrom = Math.min(prefix?.end ?? r.from, r.to)
-  const children = convertContainerContent(item.children, ctx, contentFrom)
-  return container(ctx, ctx.schema.nodes.list_item!.create(null, children.map((c) => c.node)), r, contentFrom, children)
+  const start = Math.min(contentFrom ?? prefix?.end ?? r.from, r.to)
+  const children = convertContainerContent(item.children, ctx, start)
+  return container(ctx, ctx.schema.nodes.list_item!.create(attrs, children.map((c) => c.node)), r, start, children)
 }
 
 function code(node: Nodes, ctx: ConvertContext): Converted[] {
@@ -242,19 +276,20 @@ function definition(node: Nodes, ctx: ConvertContext): Converted[] {
   return [atom(ctx.schema.nodes.definition!.create({ identifier: d.identifier, label: d.label ?? d.identifier, url: d.url, title: d.title ?? null }), rangeOf(node))]
 }
 
-/** Any flow node without a handler: an `html_block` atom holding its exact source. */
-function unknownBlock(node: Nodes, ctx: ConvertContext): Converted[] {
+/** Any flow node no converter accepts: an `html_block` atom holding its exact source. */
+export function unknownBlock(node: Nodes, ctx: ConvertContext): Converted[] {
   const r = rangeOf(node)
   ctx.diagnostics.push({ kind: 'unknownNode', nodeType: node.type, from: r.from, to: r.to })
   return [atom(ctx.schema.nodes.html_block!.create({ value: ctx.source.slice(r.from, r.to) }), r)]
 }
 
 /** Flow converters for CommonMark, by mdast node type. */
-export const blockHandlers: Partial<Record<string, BlockHandler>> = {
+export const commonmarkBlocks: Record<string, BlockConverter> = {
   paragraph,
   heading,
   blockquote,
   list,
+  listItem,
   code,
   thematicBreak,
   html,

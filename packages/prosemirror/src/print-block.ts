@@ -1,20 +1,8 @@
 import type { Mark, Node } from 'prosemirror-model'
-import { fromMarkdown } from './from-markdown.ts'
-import type { BlockEnv, BlockPrinter, InlinePrinter, InlineStyle, MarkPrinter, PrintContext, Printers } from './print-context.ts'
+import type { BlockEnv, BlockPrinter, InlinePrinter, InlineStyle, MarkPrinter, PrintContext } from './print-context.ts'
 import { type InlineOptions, printInline } from './print-inline.ts'
 import { semanticEq } from './semantic-eq.ts'
 import { escapeDecoded, isThematicBreak, linkDestination, linkTitle, longestRun, normalizeLabel } from './syntax.ts'
-
-/**
- * Blank lines a container can start with, which give leading empty
- * paragraphs a place: any number in the document and blockquotes, one in a
- * list item, none elsewhere.
- */
-export function leadingBlankLines(container: Node, empties: number): number {
-  const name = container.type.name
-  if (name === 'doc' || name === 'blockquote') return empties
-  return name === 'list_item' ? Math.min(1, empties) : 0
-}
 
 /** Whether a node prints as nothing: an empty paragraph (see `semanticEq`). */
 export function isEmptyParagraph(node: Node): boolean {
@@ -124,7 +112,7 @@ const doc: BlockPrinter = (node, ctx) => {
   return [...Array<string>(seq.leading).fill(''), ...seq.lines, ...Array<string>(seq.trailing).fill('')]
 }
 
-function childrenOf(node: Node): Node[] {
+export function childrenOf(node: Node): Node[] {
   const out: Node[] = []
   node.forEach((c) => out.push(c))
   return out
@@ -160,7 +148,7 @@ function list(ordered: boolean): BlockPrinter {
   }
 }
 
-const listItem: BlockPrinter = (node, ctx, env) => {
+export const listItem: BlockPrinter = (node, ctx, env) => {
   const marker = env.listMarker ?? '-'
   const seq = printSequence(node, childrenOf(node), ctx, env.parent.attrs.tight !== false)
   if (seq.lines.length === 0) return [marker]
@@ -199,7 +187,8 @@ const heading: BlockPrinter = (node, ctx) => {
   })
 }
 
-const STYLES: readonly InlineStyle[] = [
+/** Inline styles a verified print tries, in order. */
+export const STYLES: readonly InlineStyle[] = [
   { escape: 'minimal', markers: 'hint' },
   { escape: 'strict', markers: 'hint' },
   { escape: 'strict', markers: 'star' },
@@ -207,19 +196,20 @@ const STYLES: readonly InlineStyle[] = [
 
 /**
  * Print a text block with the context's inline style; if a re-parse of the
- * lines (with the document's definitions) does not give the node back, retry
- * with stricter styles. The first style that round-trips wins; if none does,
- * the first attempt is returned (the caller's verification reports it).
+ * output (by default: the lines as a block, with the document's definitions)
+ * does not give the node back, retry with stricter styles. The first style
+ * that round-trips wins; if none does, the first attempt is returned (the
+ * caller's verification reports it).
  */
-export function verified(node: Node, ctx: PrintContext, render: (ctx: PrintContext) => string[]): string[] {
+export function verified<T>(node: Node, ctx: PrintContext, render: (ctx: PrintContext) => T, check: (out: T, node: Node, ctx: PrintContext) => boolean = reparsesAs as never): T {
   const start = STYLES.findIndex((s) => s.escape === ctx.style.escape && s.markers === ctx.style.markers)
-  let firstAttempt: string[] | null = null
+  let firstAttempt: { out: T } | null = null
   for (const style of STYLES.slice(Math.max(0, start))) {
-    const lines = render(style === ctx.style ? ctx : { ...ctx, style })
-    firstAttempt ??= lines
-    if (reparsesAs(lines, node, ctx)) return lines
+    const out = render(style === ctx.style ? ctx : { ...ctx, style })
+    firstAttempt ??= { out }
+    if (check(out, node, ctx)) return out
   }
-  return firstAttempt!
+  return firstAttempt!.out
 }
 
 const definitionSources = new WeakMap<PrintContext['definitions'], string>()
@@ -236,7 +226,7 @@ export function definitionLines(ctx: PrintContext): string {
 
 function reparsesAs(lines: readonly string[], node: Node, ctx: PrintContext): boolean {
   const defs = definitionLines(ctx)
-  const doc = fromMarkdown(`${lines.join('\n')}\n\n${defs}\n`, ctx.parseOptions).doc
+  const doc = ctx.parse(`${lines.join('\n')}\n\n${defs}\n`).doc
   const blocks: Node[] = []
   doc.forEach((c) => {
     if (c.type.name !== 'definition') blocks.push(c)
@@ -286,7 +276,7 @@ const definition: BlockPrinter = (node) => {
   return [`[${label}]: ${linkDestination(String(node.attrs.url ?? ''))}${linkTitle((node.attrs.title as string | null) ?? null)}`]
 }
 
-const hardBreak: InlinePrinter = (node) => (node.attrs.style === 'spaces' ? '  \n' : '\\\n')
+export const hardBreak: InlinePrinter = (node) => (node.attrs.style === 'spaces' ? '  \n' : '\\\n')
 const softBreak: InlinePrinter = () => '\n'
 const htmlInline: InlinePrinter = (node) => String(node.attrs.value ?? '')
 
@@ -344,7 +334,7 @@ function linkClose(mark: Mark, content: readonly Node[], ctx: PrintContext): str
   return `](${linkDestination(String(href ?? ''))}${linkTitle(title ?? null)})`
 }
 
-const link: MarkPrinter = {
+export const link: MarkPrinter = {
   open: (mark, content) => (isAutolink(mark, content) ? '<' : '['),
   close: (mark, content, ctx) => (isAutolink(mark, content) ? '>' : linkClose(mark, content, ctx)),
   rawContent: (mark, content) => isAutolink(mark, content),
@@ -377,8 +367,8 @@ const code: MarkPrinter = {
   rawContent: () => true,
 }
 
-/** Printers for the default schema. */
-export const defaultPrinters: Printers = {
+/** Printers for the CommonMark node and mark types. */
+export const commonmarkPrinters: { blocks: Record<string, BlockPrinter>; inlines: Record<string, InlinePrinter>; marks: Record<string, MarkPrinter> } = {
   blocks: {
     doc,
     paragraph,
@@ -394,13 +384,4 @@ export const defaultPrinters: Printers = {
   },
   inlines: { hard_break: hardBreak, soft_break: softBreak, image, html_inline: htmlInline },
   marks: { em: emphasis(1), strong: emphasis(2), code, link },
-}
-
-/** Merge handler tables over the defaults (an explicit `undefined` removes a default). */
-export function mergePrinters(extra: Partial<{ [K in keyof Printers]: Partial<Printers[K]> }> = {}): Printers {
-  return {
-    blocks: { ...defaultPrinters.blocks, ...extra.blocks },
-    inlines: { ...defaultPrinters.inlines, ...extra.inlines },
-    marks: { ...defaultPrinters.marks, ...extra.marks },
-  }
 }

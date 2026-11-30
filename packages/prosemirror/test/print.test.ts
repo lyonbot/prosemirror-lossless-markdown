@@ -1,6 +1,6 @@
 import type { Mark, Node } from 'prosemirror-model'
 import { describe, expect, it } from 'vitest'
-import { fromMarkdown, schema, semanticEq, toMarkdown } from '../src/index.ts'
+import { createMarkdown, fromMarkdown, schema, semanticEq, toMarkdown } from '../src/index.ts'
 
 const n = schema.node.bind(schema)
 const t = (s: string, ...marks: Mark[]) => schema.text(s, marks)
@@ -129,7 +129,8 @@ describe('toMarkdown without base: canonical print', () => {
   })
 
   it('throws a clear error for node types without a printer', () => {
-    const custom = n('doc', null, [p(t('a'))])
-    expect(() => toMarkdown(custom, undefined, { printers: { blocks: { paragraph: undefined } } })).toThrow(/paragraph/)
+    const md = createMarkdown({ extensions: [{ name: 'widget', nodes: { widget: { group: 'block', atom: true } } }] })
+    const custom = md.schema.node('doc', null, [md.schema.node('widget')])
+    expect(() => md.toMarkdown(custom)).toThrow(/node type "widget"/)
   })
 })

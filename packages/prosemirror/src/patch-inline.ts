@@ -1,4 +1,5 @@
 import { Mark, type Node } from 'prosemirror-model'
+import type { TextblockPatchOptions } from './extension.ts'
 import type { PrintContext } from './print-context.ts'
 import { verified } from './print-block.ts'
 import { printInline } from './print-inline.ts'
@@ -12,8 +13,8 @@ export interface Edit {
   text: string
 }
 
-/** Where a text block sits: what a new line inside it starts with. */
-export interface TextblockEnv {
+/** Where a text block sits: what a new line inside it starts with, and how its content is printed. */
+export interface TextblockEnv extends Omit<TextblockPatchOptions, 'ctx'> {
   source: string
   eol: string
   /** Container prefix of new lines (`> `, list indentation). */
@@ -107,7 +108,8 @@ function markOf(old: Node, span: MarkSpan): Mark | null {
 }
 
 const hasAll = (marks: readonly Mark[], required: readonly Mark[]) => required.every((r) => marks.some((m) => markEq(m, r)))
-const isEmphasis = (n: SpanNode) => n.mark !== null && (n.mark.type.name === 'em' || n.mark.type.name === 'strong')
+/** Whether a span is delimited by runs of `*`, `_` or `~`, which open and close only when not next to whitespace. */
+const isDelimiterRun = (n: SpanNode, source: string) => n.mark !== null && /^(?:\*+|_+|~+)$/.test(source.slice(n.outerFrom, n.innerFrom))
 
 /**
  * Edits turning the source of text block `old` into one for `next` (same
@@ -130,6 +132,7 @@ const isEmphasis = (n: SpanNode) => n.mark !== null && (n.mark.type.name === 'em
 export function patchTextblock(old: Node, src: BlockSource, next: Node, env: TextblockEnv, whole: boolean): Edit[] | null {
   if (!src.inline || src.contentFrom === src.contentTo) return null
   const isCode = old.type.spec.code === true
+  if (whole && env.printWhole) return [{ from: src.contentFrom, to: src.contentTo, text: env.printWhole(next) }]
   if (whole) {
     const print = (ctx: PrintContext) => render(next, 0, next.content.size, null, src, src.contentFrom, src.contentTo, { ...env, ctx }, isCode)
     const text = isCode ? print(env.ctx) : verified(next, env.ctx, (ctx) => blockLines(next, print(ctx), env)).join('\n')
@@ -331,8 +334,8 @@ function backtrack(trace: Int32Array[], off: number, dEnd: number, n: number, m:
 /**
  * Whether the content of span `x` can be edited without rewriting its
  * delimiters: not when the content doubles as syntax (a shortcut or collapsed
- * reference, whose text is its label; an autolink, whose text is its
- * destination), and in code spans only strictly inside the content and
+ * reference, whose text is its label; an autolink or literal autolink, whose
+ * text is its destination), and in code spans only strictly inside the content and
  * without backticks (fence length and padding depend on the content's edges
  * and backtick runs).
  */
@@ -340,7 +343,8 @@ function contentEditable(x: SpanNode, source: string, old: Node, next: Node, lo:
   if (!x.mark) return true
   if (x.mark.type.name === 'link') {
     const close = source.slice(x.innerTo, x.outerTo)
-    return source[x.outerFrom] !== '<' && close !== ']' && close !== '][]'
+    // A link without delimiters (a GFM literal) is all syntax too.
+    return x.outerFrom !== x.innerFrom && source[x.outerFrom] !== '<' && close !== ']' && close !== '][]'
   }
   if (x.mark.type.spec.code) {
     const before = old.textBetween(x.posFrom, x.posTo)
@@ -426,7 +430,8 @@ function stripBlockSyntax(node: Node, joined: string, env: TextblockEnv): string
 function render(next: Node, from: number, to: number, x: SpanNode | null, src: BlockSource, S: number, E: number, env: TextblockEnv, isCode: boolean): string {
   const segs = src.inline!.segments
   const isLine = (s: InlineSegment | undefined) => s !== undefined && (s.kind === 'break' || (s.kind === 'unit' && s.unit === 'lineEnding'))
-  if (x?.chain.some((m) => m.type.spec.code)) return next.textBetween(from, to).replace(/\r\n|\r|\n/g, ' ')
+  const finish = (printed: string) => (env.finish ? env.finish(printed, { start: S === src.contentFrom, end: E === src.contentTo }) : printed)
+  if (x?.chain.some((m) => m.type.spec.code)) return finish(next.textBetween(from, to).replace(/\r\n|\r|\n/g, ' '))
   if (isCode) {
     const indent = /^[`~]/.test(env.source[src.from] ?? '') ? '' : '    '
     return next.textBetween(from, to).replace(/\n/g, env.eol + env.prefix + indent)
@@ -441,11 +446,12 @@ function render(next: Node, from: number, to: number, x: SpanNode | null, src: B
     before: lineStart ? '' : (env.source[S - 1] ?? ''),
     after: E === src.contentTo ? '' : breakAfter ? '\n' : (env.source[E] ?? ''),
     lineStart,
+    blockSyntax: env.inline?.blockSyntax !== false,
     lineEnd,
     firstLine: !segs.some((s) => isLine(s) && s.to <= S),
     atxEnd: next.type.name === 'heading' && env.source[src.from] === '#' && E === src.contentTo,
-    leadAfterOpener: x !== null && isEmphasis(x) && S === x.innerFrom,
-    trailBeforeCloser: x !== null && isEmphasis(x) && E === x.innerTo,
+    leadAfterOpener: x !== null && isDelimiterRun(x, env.source) && S === x.innerFrom,
+    trailBeforeCloser: x !== null && isDelimiterRun(x, env.source) && E === x.innerTo,
   })
-  return printed.replace(/\n/g, env.eol + env.prefix)
+  return finish(printed).replace(/\n/g, env.eol + env.prefix)
 }

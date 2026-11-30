@@ -1,5 +1,6 @@
 import type { Mark, Node, Schema } from 'prosemirror-model'
-import type { FromMarkdownOptions } from './from-markdown.ts'
+import type { TextEscaper } from './extension.ts'
+import type { Bound } from './from-markdown.ts'
 import { normalizeLabel } from './syntax.ts'
 
 /**
@@ -27,14 +28,16 @@ export interface BlockEnv {
   prevLine?: string | null
 }
 
-/** Prints one block node as lines. */
-export type BlockPrinter = (node: Node, ctx: PrintContext, env: BlockEnv) => string[]
+/** Prints one block node as lines; `undefined` declines (the next printer for the type is asked). */
+export type BlockPrinter = (node: Node, ctx: PrintContext, env: BlockEnv) => string[] | undefined
 
 /**
  * How a mark is written around its content. `open`/`close` receive the nodes
  * the mark covers in this run (already known when the mark opens).
  */
 export interface MarkPrinter {
+  /** Whether this printer handles the mark here; absent means always. Declined marks go to the next printer for the type. */
+  accepts?(mark: Mark, content: readonly Node[], ctx: PrintContext): boolean
   open(mark: Mark, content: readonly Node[], ctx: PrintContext): string
   close(mark: Mark, content: readonly Node[], ctx: PrintContext): string
   /**
@@ -45,14 +48,14 @@ export interface MarkPrinter {
   rawContent?(mark: Mark, content: readonly Node[], ctx: PrintContext): boolean
 }
 
-/** Prints one inline non-text node (text is handled by the inline printer itself). */
-export type InlinePrinter = (node: Node, ctx: PrintContext) => string
+/** Prints one inline non-text node (text is handled by the inline printer itself); `undefined` declines. */
+export type InlinePrinter = (node: Node, ctx: PrintContext) => string | undefined
 
 /**
- * Printing handlers by node / mark type name. Every node type that can occur
- * in a printed document needs a handler (text excepted); a missing one is an
- * error naming the type. Tables passed in {@link ToMarkdownOptions} are
- * merged over the defaults.
+ * Printing handlers by node / mark type name, each already composed from the
+ * extensions' printers. Every node type that can occur in a printed document
+ * needs a handler (text excepted); a missing or declining one is an error
+ * naming the type.
  */
 export interface Printers {
   blocks: Partial<Record<string, BlockPrinter>>
@@ -83,8 +86,10 @@ export interface PrintContext {
   printers: Printers
   /** Definitions of the document being printed, by normalised label; the first one of a label wins. */
   definitions: Map<string, DefinitionInfo>
-  /** Options for the local re-parses that check printed text blocks. */
-  parseOptions: FromMarkdownOptions
+  /** Parse with the configuration being printed for, as local re-parse checks need. */
+  parse(source: string): Bound
+  /** Extension escapes applied to inline text. */
+  textEscapes: readonly TextEscaper[]
   style: InlineStyle
   /** Print a block, or throw naming its type when no printer exists. */
   printBlock(node: Node, env: BlockEnv): string[]
@@ -113,17 +118,24 @@ export function collectDefinitions(doc: Node): Map<string, DefinitionInfo> {
 }
 
 /** Build a print context over `printers`. */
-export function createPrintContext(doc: Node, printers: Printers, parseOptions: FromMarkdownOptions, style: InlineStyle): PrintContext {
+export function createPrintContext(
+  doc: Node,
+  printers: Printers,
+  parse: (source: string) => Bound,
+  textEscapes: readonly TextEscaper[],
+  style: InlineStyle,
+): PrintContext {
   const ctx: PrintContext = {
     schema: doc.type.schema,
     printers,
     definitions: collectDefinitions(doc),
-    parseOptions,
+    parse,
+    textEscapes,
     style,
     printBlock(node, env) {
-      const printer = printers.blocks[node.type.name]
-      if (!printer) throw new MissingPrinterError('node', node.type.name)
-      return printer(node, ctx, env)
+      const lines = printers.blocks[node.type.name]?.(node, ctx, env)
+      if (!lines) throw new MissingPrinterError('node', node.type.name)
+      return lines
     },
   }
   return ctx

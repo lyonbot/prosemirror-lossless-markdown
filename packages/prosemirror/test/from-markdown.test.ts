@@ -1,6 +1,6 @@
 import type { Mark, Node } from 'prosemirror-model'
 import { describe, expect, it } from 'vitest'
-import { fromMarkdown, schema } from '../src/index.ts'
+import { createMarkdown, fromMarkdown, schema } from '../src/index.ts'
 
 const n = schema.node.bind(schema)
 const t = (s: string, ...marks: Mark[]) => schema.text(s, marks)
@@ -136,17 +136,10 @@ describe('fromMarkdown: inline', () => {
 
 describe('fromMarkdown: unknown mdast nodes', () => {
   it('degrade to raw atoms carrying their source and are reported', () => {
-    const bound = fromMarkdown('a\n\n***\n', {
-      mdastExtensions: [
-        {
-          enter: {
-            thematicBreak(token) {
-              this.enter({ type: 'mystery' } as never, token)
-            },
-          },
-        },
-      ],
+    const md = createMarkdown({
+      extensions: [{ name: 'mystery', mdast: [{ enter: { thematicBreak(token) { this.enter({ type: 'mystery' } as never, token) } } }] }],
     })
+    const bound = md.fromMarkdown('a\n\n***\n')
     expect(bound.doc.toJSON()).toEqual(doc(p(t('a')), n('html_block', { value: '***' })).toJSON())
     expect(bound.diagnostics).toEqual([{ kind: 'unknownNode', nodeType: 'mystery', from: 3, to: 6 }])
   })

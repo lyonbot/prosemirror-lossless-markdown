@@ -76,7 +76,8 @@ interface SegmentBase extends SourceRange {
  * - `break`: a `soft_break` or `hard_break` node (`size` 1). Covers stripped
  *   trailing whitespace before the line ending, the hard-break marker, the line
  *   ending, and the next line's container prefix and indentation.
- * - `atom`: an inline atom node (`image`, `html_inline`), `size` 1.
+ * - `atom`: any other inline leaf node (`image`, `html_inline`, an extension's
+ *   atoms, a `hard_break` written as HTML `<br>`, which has no line ending), `size` 1.
  * - `delimiter`: mark syntax producing nothing (`size` 0), referenced by a {@link MarkSpan}.
  * - `trivia`: other source producing nothing (`size` 0): stripped whitespace,
  *   code span padding, constructs with no representable content (`[](u)`).
@@ -101,7 +102,9 @@ export type UnitKind = 'escape' | 'charref' | 'lineEnding' | 'tab' | 'opaque'
  * One run of a mark. `[posFrom, posTo)` is the covered content (relative to
  * the textblock start, as `pos`); `open` / `close` are the delimiter source:
  * emphasis sequences, code span fences, `[` and `](dest "title")` / `][label]` /
- * `]` of links, `<` and `>` of autolinks.
+ * `]` of links, `<` and `>` of autolinks. A mark written without delimiters
+ * (a GFM literal autolink) has empty `open` / `close` ranges at its edges;
+ * literal segments never span such an edge.
  */
 export interface MarkSpan {
   /** Mark type name. */

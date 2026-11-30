@@ -1,8 +1,7 @@
 import { type CstDocument, type CstNode, walk } from '@lyonbot/markdown-cst'
 import type { Definition, Nodes, Parent } from 'mdast'
 import type { Schema } from 'prosemirror-model'
-import type { BlockHandler } from './blocks.ts'
-import type { InlineHandler } from './inline.ts'
+import type { BlockConverter, InlineConverter } from './extension.ts'
 import type { Diagnostic, SourceRange } from './source-tree.ts'
 
 /**
@@ -19,10 +18,10 @@ export interface ConvertContext {
   /** Definitions by mdast `identifier`; the first definition of an identifier wins, as in CommonMark. */
   definitions: Map<string, Definition>
   diagnostics: Diagnostic[]
-  /** Flow converters by mdast node type; types without one become raw `html_block` atoms. */
-  blockHandlers: Partial<Record<string, BlockHandler>>
-  /** Phrasing converters by mdast node type; types without one become raw `html_inline` atoms. */
-  inlineHandlers: Partial<Record<string, InlineHandler>>
+  /** Flow converters by mdast node type, in the order they are tried; when all decline the node becomes a raw `html_block` atom. */
+  blockConverters: Readonly<Record<string, readonly BlockConverter[]>>
+  /** Phrasing converters by mdast node type, in the order they are tried; when all decline the node becomes a raw `html_inline` atom. */
+  inlineConverters: Readonly<Record<string, readonly InlineConverter[]>>
   /** First CST node of `type` whose start lies in `[from, to)`. */
   findCst(type: string, from: number, to?: number): CstNode | undefined
   /** Last CST node of `type` ending exactly at `end`. */
@@ -46,7 +45,7 @@ export function createContext(
   schema: Schema,
   cst: CstDocument,
   root: Nodes,
-  handlers: Pick<ConvertContext, 'blockHandlers' | 'inlineHandlers'>,
+  converters: Pick<ConvertContext, 'blockConverters' | 'inlineConverters'>,
 ): ConvertContext {
   const byType = new Map<string, CstNode[]>()
   const tokens: CstNode[] = []
@@ -72,7 +71,7 @@ export function createContext(
     cst,
     definitions,
     diagnostics: [],
-    ...handlers,
+    ...converters,
     findCst(type, from, to = from + 1) {
       const list = byType.get(type) ?? []
       const i = lowerBound(list, from, (n) => n.start)
