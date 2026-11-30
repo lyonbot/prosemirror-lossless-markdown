@@ -37,6 +37,7 @@ body { background: var(--bg); color: var(--fg); font-size: 14px; }
 
 #toolbar { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--bg-alt); }
 #toolbar button, #toolbar select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; }
+#toolbar label { display: inline-flex; align-items: center; gap: 4px; }
 #toolbar button[aria-expanded='true'] { border-color: var(--accent); }
 
 #banner { padding: 6px 12px; border-bottom: 1px solid var(--border); }
@@ -76,6 +77,9 @@ span.raw-chip { padding: 0 4px; }
 .raw-chip-label { margin-right: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.8; }
 
 .sec-caret { display: inline-block; width: 0; height: 1.2em; border-left: 2px solid var(--sec); margin: 0 -1px; vertical-align: text-bottom; pointer-events: none; }
+.edit-flash { animation: edit-flash 1s ease-out forwards; }
+.edit-flash-deletion { display: inline-block; width: 2px; height: 1.2em; margin: 0 -1px; vertical-align: text-bottom; background: var(--warn); animation: edit-flash 1s ease-out forwards; }
+@keyframes edit-flash { from { background-color: color-mix(in srgb, var(--warn) 65%, transparent); } to { background-color: transparent; } }
 .sec-range { background: color-mix(in srgb, var(--sec) 22%, transparent); }
 
 #diff-panel { max-height: 30vh; display: flex; flex-direction: column; border-top: 1px solid var(--border); }

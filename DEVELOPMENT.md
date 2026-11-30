@@ -16,15 +16,16 @@ Deeper property runs: `FUZZ_RUNS=50000` (parse invariants), `PATCH_FUZZ_RUNS=500
 ```sh
 pnpm --filter @lyonbot/playground dev    # http://localhost:5173
 pnpm --filter @lyonbot/playground typecheck
+pnpm --filter @lyonbot/playground test   # vitest, apps/playground/test (not part of the root `pnpm test`)
 ```
 
-Samples: `showcase.md` (default; `apps/playground/src/samples/showcase.md`), `packages/corpus/fixtures`, plus generated CRLF, mixed-EOL and ~100k-character `large.md` variants (`apps/playground/src/samples.ts`). WYSIWYG → source write-back goes through `markdown.toMarkdown` in `apps/playground/src/sync.ts`; the status bar shows the last `fromMarkdown` / `toMarkdown` timings. If port 5173 is taken: `pnpm --filter @lyonbot/playground dev --port <n> --bypass-lock`.
+Samples: `showcase.md` (default; `apps/playground/src/samples/showcase.md`), `packages/corpus/fixtures`, plus generated CRLF, mixed-EOL and ~100k-character `large.md` variants (`apps/playground/src/samples.ts`). WYSIWYG → source write-back goes through a `createBoundCache` (`apps/playground/src/main.ts`; undo restores exact source bytes) and `apps/playground/src/sync.ts`; the library's `edits` become the source pane changes (`apps/playground/src/source-edits.ts`, text-diff fallback when they do not apply to the pane's source) and the written ranges flash for ~1 s (`apps/playground/src/source-pane.ts`). The status bar shows the last `fromMarkdown` / `toMarkdown` timings and `edits <count> · <removed>→<inserted> chars`. The toolbar checkbox "Constraints" (default on) installs / removes `markdownConstraints` live (`setConstraints` in `apps/playground/src/wysiwyg-pane.ts`); doc replacement from the source pane carries `skipConstraintsMeta`. In dev, `window.playground.setUseCache(false)` bypasses the cache. If port 5173 is taken: `pnpm --filter @lyonbot/playground dev --port <n> --bypass-lock`.
 
 The one `Markdown` instance (GFM, a `mermaid` code-block node, a `custom_block` HTML node) is built in `apps/playground/src/options.ts`, together with the node views and plugins registered for it:
 
 | Feature | Where |
 |---|---|
-| Table editing (`prosemirror-tables`, Tab / Enter, column alignment, header / alignment normalisation) | `apps/playground/src/table-editing.ts`, toolbar `apps/playground/src/table-toolbar.ts` |
+| Table editing (`prosemirror-tables`, Tab / Enter, column alignment, alignment inheritance for new cells; the header row is kept by `markdownConstraints`; tests `apps/playground/test/table-editing.test.ts`) | `apps/playground/src/table-editing.ts`, toolbar `apps/playground/src/table-toolbar.ts` |
 | Task list checkbox | `apps/playground/src/views/task-item-view.ts` |
 | Mermaid diagram view | `apps/playground/src/views/mermaid-view.ts`, `apps/playground/src/mermaid-render.ts` |
 | Custom block card | `apps/playground/src/views/custom-block-view.ts` |

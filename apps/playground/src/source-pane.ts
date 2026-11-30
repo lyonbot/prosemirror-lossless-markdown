@@ -10,6 +10,10 @@ import type { Range } from './range.ts'
 /** Marks transactions the app dispatched itself (loads, WYSIWYG write-back), as opposed to user edits. */
 const external = Annotation.define<boolean>()
 const setSecondary = StateEffect.define<Range | null>()
+/** Drops the write-back highlight; the value is the generation of the highlight to drop, so a newer one survives. */
+const clearFlash = StateEffect.define<number>()
+/** How long a write-back highlight stays before it is removed. */
+const FLASH_MS = 1000
 /** Terminators of the line breaks a transaction inserts, in order; absent means "the document's dominant one". */
 const insertedTerminators = StateEffect.define<string[]>()
 
@@ -80,6 +84,35 @@ const secondaryField = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 })
 
+class DeletionMarker extends WidgetType {
+  toDOM(): HTMLElement {
+    const el = document.createElement('span')
+    el.className = 'edit-flash-deletion'
+    return el
+  }
+  eq(): boolean {
+    return true
+  }
+}
+
+/** Ranges the last {@link SourcePane.patchSource} wrote, shown as fading highlights (a thin marker where text was only deleted). */
+const flashField = StateField.define<{ decorations: DecorationSet; generation: number }>({
+  create: () => ({ decorations: Decoration.none, generation: 0 }),
+  update(value, tr) {
+    const ranges: Array<{ from: number; to: number }> = []
+    if (tr.annotation(external) && tr.docChanged) tr.changes.iterChangedRanges((_fa, _ta, fromB, toB) => void ranges.push({ from: fromB, to: toB }))
+    if (ranges.length) {
+      const decorations = ranges.map(({ from, to }) =>
+        to > from ? Decoration.mark({ class: 'edit-flash' }).range(from, to) : Decoration.widget({ widget: new DeletionMarker(), side: 1 }).range(from),
+      )
+      return { decorations: Decoration.set(decorations, true), generation: value.generation + 1 }
+    }
+    if (tr.effects.some((e) => e.is(clearFlash) && e.value === value.generation)) return { decorations: Decoration.none, generation: value.generation }
+    return tr.docChanged ? { ...value, decorations: value.decorations.map(tr.changes) } : value
+  },
+  provide: (f) => EditorView.decorations.from(f, (v) => v.decorations),
+})
+
 const highlight = HighlightStyle.define([
   { tag: tags.heading, fontWeight: 'bold' },
   { tag: tags.strong, fontWeight: 'bold' },
@@ -88,6 +121,13 @@ const highlight = HighlightStyle.define([
   { tag: [tags.link, tags.url], textDecoration: 'underline' },
   { tag: [tags.processingInstruction, tags.meta, tags.quote], opacity: '0.65' },
 ])
+
+/** A replacement of `[from, to)` of the source with `insert`. */
+export interface SourceChange {
+  from: number
+  to: number
+  insert: string
+}
 
 /** Options of {@link createSourcePane}. */
 export interface SourcePaneOptions {
@@ -103,8 +143,11 @@ export interface SourcePane {
   getSource(): string
   /** Replace everything with `text` (fresh editor state: clears undo history). */
   setSource(text: string): void
-  /** Replace `[from, to)` of the current source with `insert`; not treated as a user edit. */
-  patchSource(change: { from: number; to: number; insert: string }): void
+  /**
+   * Apply replacements (offsets into the current source, non-overlapping, any order) in one transaction; not treated as a user edit.
+   * The written ranges are highlighted for about a second.
+   */
+  patchSource(changes: readonly SourceChange[]): void
   /** Line and column of a source offset. */
   positionAt(offset: number): SourcePosition
   /** Selection in source offsets (anchor/head ordered). */
@@ -127,6 +170,7 @@ export function createSourcePane({ parent, onUpdate }: SourcePaneOptions): Sourc
     initialTerminators.of(terminators),
     terminatorField,
     secondaryField,
+    flashField,
     EditorView.updateListener.of((u) => {
       if (u.docChanged || u.selectionSet || u.focusChanged) {
         onUpdate({ docChanged: u.docChanged, fromUser: u.docChanged && !u.transactions.some((t) => t.annotation(external)) })
@@ -162,13 +206,17 @@ export function createSourcePane({ parent, onUpdate }: SourcePaneOptions): Sourc
     setSource(next) {
       view.setState(stateFor(next))
     },
-    patchSource({ from, to, insert }) {
+    patchSource(changes) {
+      if (!changes.length) return
       const t = tableFor(view.state)
+      const sorted = [...changes].sort((a, b) => a.from - b.from)
       view.dispatch({
-        changes: { from: t.toEditor(from), to: t.toEditor(to), insert: splitLines(insert).lines.join('\n') },
-        effects: insertedTerminators.of(splitLines(insert).terminators.slice(0, -1)),
+        changes: sorted.map(({ from, to, insert }) => ({ from: t.toEditor(from), to: t.toEditor(to), insert: splitLines(insert).lines.join('\n') })),
+        effects: insertedTerminators.of(sorted.flatMap(({ insert }) => splitLines(insert).terminators.slice(0, -1))),
         annotations: external.of(true),
       })
+      const { generation } = view.state.field(flashField)
+      window.setTimeout(() => view.dispatch({ effects: clearFlash.of(generation) }), FLASH_MS)
     },
     positionAt: (offset) => tableFor(view.state).positionAt(offset),
     selection() {

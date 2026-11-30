@@ -1,5 +1,4 @@
-import type { Bound, Escalation, Markdown } from '@lyonbot/prosemirror-lossless-markdown'
-import type { Node } from 'prosemirror-model'
+import type { Bound, Edit, Escalation, Markdown, ToMarkdownResult } from '@lyonbot/prosemirror-lossless-markdown'
 
 /** Result of {@link serialise}. */
 export type SyncResult =
@@ -11,17 +10,19 @@ export type SyncResult =
       faithful: boolean
       /** Serialiser fields shown generically in the status bar. */
       info: { escalation: Escalation }
+      /** Source ranges `toMarkdown` replaced, offsets into the base source. */
+      edits: readonly Edit[]
       /** Wall-clock time of the `toMarkdown` call. */
       ms: number
     }
   | { status: 'error'; markdown: null; bound: null; faithful: null; info: Record<string, never>; error: unknown; ms: number }
 
-/** Serialise `doc` with `markdown` by patching `base.source`. Never throws: a throwing serialiser yields `status: 'error'`. */
-export function serialise(markdown: Markdown, doc: Node, base: Bound): SyncResult {
+/** Run a serialisation, recording its wall-clock time. Never throws: a throwing serialiser yields `status: 'error'`. */
+export function serialise(run: () => ToMarkdownResult): SyncResult {
   const t0 = performance.now()
   try {
-    const { markdown: text, bound, faithful, escalation } = markdown.toMarkdown(doc, base)
-    return { status: 'ok', markdown: text, bound, faithful, info: { escalation }, ms: performance.now() - t0 }
+    const { markdown: text, bound, faithful, escalation, edits } = run()
+    return { status: 'ok', markdown: text, bound, faithful, info: { escalation }, edits, ms: performance.now() - t0 }
   } catch (error) {
     return { status: 'error', markdown: null, bound: null, faithful: null, info: {}, error, ms: performance.now() - t0 }
   }
@@ -33,7 +34,7 @@ export function serialise(markdown: Markdown, doc: Node, base: Bound): SyncResul
  * short-circuit on identity) is serialised against `bound`.
  */
 export function roundTripCheck(markdown: Markdown, bound: Bound): 'identical' | 'differs' | 'error' {
-  const res = serialise(markdown, markdown.fromMarkdown(bound.source).doc, bound)
+  const res = serialise(() => markdown.toMarkdown(markdown.fromMarkdown(bound.source).doc, bound))
   if (res.status === 'error') return 'error'
   return res.markdown === bound.source ? 'identical' : 'differs'
 }

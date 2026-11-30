@@ -1,16 +1,18 @@
-import type { Bound, SourceMap } from '@lyonbot/prosemirror-lossless-markdown'
+import { type Bound, type SourceMap, createBoundCache } from '@lyonbot/prosemirror-lossless-markdown'
 import { docToSource, sourceToDoc } from './caret-sync.ts'
 import { lineDiff, renderDiff } from './diff.ts'
 import { playgroundOptions } from './options.ts'
 import { defaultSampleName, samples } from './samples.ts'
 import { createSourcePane } from './source-pane.ts'
+import { changesFor } from './source-edits.ts'
+import type { EditSummary } from './source-edits.ts'
 import { renderStatus, type StatusInfo } from './status.ts'
 import { type SyncResult, roundTripCheck, serialise } from './sync.ts'
 import { createTableToolbar } from './table-toolbar.ts'
 import { createWysiwygPane } from './wysiwyg-pane.ts'
 import './style.css'
 
-const { markdown } = playgroundOptions
+const { markdown, constraints } = playgroundOptions
 
 const SOURCE_DEBOUNCE_MS = 150
 const WYSIWYG_DEBOUNCE_MS = 200
@@ -25,6 +27,8 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 let bound: Bound = markdown.fromMarkdown('')
 let baseline = ''
 let lastSync: SyncResult | null = null
+/** What the last write-back changed in the source pane. */
+let lastEdits: EditSummary | null = null
 let roundTrip: StatusInfo['roundTrip'] = 'pending'
 let roundTripTimer: number | undefined
 let parseMs: number | null = null
@@ -60,6 +64,7 @@ const wysiwyg = createWysiwygPane({
   doc: bound.doc,
   nodeViews: playgroundOptions.nodeViews,
   plugins: playgroundOptions.plugins,
+  constraints,
   onUpdate({ docChanged, fromUser }) {
     if (wysiwyg.hasFocus()) driver = 'wysiwyg'
     tableToolbar.update(wysiwyg.view.state)
@@ -92,22 +97,16 @@ function parse(text: string): Bound {
   return next
 }
 
-/** How many earlier bounds are remembered for exact undo. */
-const RECENT_LIMIT = 20
-/** Earlier `Bound`s, newest first. A WYSIWYG doc equal to one of them is paired with that exact source, so undo restores bytes the serialiser could not reproduce. */
-let recent: Bound[] = []
-/** Debug switch: when false every write-back goes through `toMarkdown`. */
-let reuseRecent = true
-
-function remember(b: Bound): void {
-  recent = [b, ...recent.filter((r) => r !== b)].slice(0, RECENT_LIMIT)
-}
+/** Recent bounds: a WYSIWYG doc equal to one of them is paired with that exact source, so undo restores bytes the serialiser could not reproduce. */
+const cache = createBoundCache(markdown)
+/** Debug switch: when false every write-back goes straight through `toMarkdown`, bypassing the cache. */
+let useCache = true
 
 /** Adopt `next` as the shared bound: update the WYSIWYG doc and the round-trip indicator. */
 function adopt(next: Bound): void {
   bound = next
-  recent = []
-  remember(next)
+  cache.clear()
+  cache.remember(next)
   wysiwyg.setDoc(next.doc)
   scheduleRoundTrip()
 }
@@ -129,56 +128,44 @@ function reloadFromSource(): void {
   window.clearTimeout(wysiwygTimer)
   writePending = false
   lastSync = null
+  lastEdits = null
   showBanner(null)
   adopt(parse(text))
   refresh()
 }
 
 /**
- * WYSIWYG → source: serialise against the current bound and patch the source pane with the minimal change.
+ * WYSIWYG → source: serialise against the current bound and patch the source pane with the changes `toMarkdown` reports.
  * When the result is not faithful, the best-effort Markdown is still written and the re-parsed document
  * replaces the WYSIWYG content so both panes agree (the edit that could not be expressed is visibly lost).
+ * While the WYSIWYG pane has focus the replacement waits ({@link resetUnfaithfulDoc}): the state can be transient
+ * (a hard break at the end of a paragraph, before the next word is typed) and replacing the document would destroy it.
  */
 function writeBack(): void {
   writePending = false
   if (source.getSource() !== bound.source) return reloadFromSource()
   const doc = wysiwyg.getDoc()
-  const earlier = reuseRecent ? recent.find((r) => r !== bound && r.doc.eq(doc)) : undefined
-  const res: SyncResult = earlier
-    ? { status: 'ok', markdown: earlier.source, bound: earlier, faithful: true, info: { escalation: 'none' }, ms: 0 }
-    : serialise(markdown, doc, bound)
+  const res: SyncResult = serialise(() => (useCache ? cache.toMarkdown(doc) : markdown.toMarkdown(doc, bound)))
   lastSync = res
   serialiseMs = res.ms
   showBanner(res)
   if (res.status === 'ok') {
-    const change = minimalChange(bound.source, res.markdown)
+    const { changes, summary } = changesFor(bound.source, res.markdown, res.edits)
+    lastEdits = summary
     bound = res.bound
-    remember(bound)
-    if (change) source.patchSource(change)
-    if (!res.faithful) wysiwyg.setDoc(bound.doc, { undoable: true })
+    cache.remember(bound)
+    source.patchSource(changes)
+    if (!res.faithful && !wysiwyg.hasFocus()) wysiwyg.setDoc(bound.doc, { undoable: true })
     renderDiffNow()
   }
   refresh()
 }
 
-/** Smallest single replacement turning `a` into `b`, never splitting a CRLF pair. */
-function minimalChange(a: string, b: string): { from: number; to: number; insert: string } | null {
-  if (a === b) return null
-  let start = 0
-  const max = Math.min(a.length, b.length)
-  while (start < max && a[start] === b[start]) start++
-  if (start > 0 && a[start - 1] === '\r' && (a[start] === '\n' || b[start] === '\n')) start--
-  let endA = a.length
-  let endB = b.length
-  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
-    endA--
-    endB--
-  }
-  if (endA < a.length && a[endA] === '\n' && a[endA - 1] === '\r') {
-    endA++
-    endB++
-  }
-  return { from: start, to: endA, insert: b.slice(start, endB) }
+/** Complete a deferred replacement of the WYSIWYG document by the re-parse of an unfaithful write-back. */
+function resetUnfaithfulDoc(): void {
+  if (writePending || lastSync?.status !== 'ok' || lastSync.faithful) return
+  wysiwyg.setDoc(bound.doc, { undoable: true })
+  refresh()
 }
 
 function showBanner(res: SyncResult | null): void {
@@ -190,7 +177,7 @@ function showBanner(res: SyncResult | null): void {
     banner.textContent = `toMarkdown threw: ${res.error instanceof Error ? res.error.message : String(res.error)}. The source was not updated.`
   } else {
     banner.className = 'warn'
-    banner.textContent = `Markdown cannot express this edit exactly (escalation: ${res.info.escalation}). The best-effort Markdown was written to the source and the WYSIWYG pane now shows how it parses back.`
+    banner.textContent = `Markdown cannot express this edit exactly (escalation: ${res.info.escalation}). The best-effort Markdown was written to the source; the WYSIWYG pane is reset to how it parses back when it loses focus.`
   }
 }
 
@@ -210,6 +197,7 @@ function refresh(): void {
     serialiser: writePending ? 'pending' : (lastSync?.status ?? 'idle'),
     faithful: lastSync?.faithful ?? null,
     info: lastSync?.info ?? {},
+    edits: lastEdits,
     roundTrip,
     diagnostics: bound.diagnostics.length,
     timings: { parse: parseMs, serialise: serialiseMs },
@@ -251,6 +239,7 @@ function loadSample(name: string): void {
   source.setSource(sample.text)
   baseline = sample.text
   lastSync = null
+  lastEdits = null
   showBanner(null)
   adopt(parse(sample.text))
   renderDiffNow()
@@ -266,6 +255,9 @@ $('source').addEventListener('focusin', () => {
   window.clearTimeout(wysiwygTimer)
   writeBack()
 })
+$('wysiwyg').addEventListener('focusout', (e) => {
+  if (!$('wysiwyg').contains((e as FocusEvent).relatedTarget as Node | null)) resetUnfaithfulDoc()
+})
 $('wysiwyg').addEventListener('focusin', () => {
   if (!reloadPending) return
   window.clearTimeout(sourceTimer)
@@ -275,6 +267,12 @@ $('wysiwyg').addEventListener('focusin', () => {
 const select = $<HTMLSelectElement>('sample')
 for (const s of samples) select.append(new Option(s.name, s.name, false, s.name === defaultSampleName))
 select.addEventListener('change', () => loadSample(select.value))
+
+const constraintsToggle = $<HTMLInputElement>('constraints')
+constraintsToggle.addEventListener('change', () => {
+  wysiwyg.setConstraints(constraintsToggle.checked ? constraints : null)
+  wysiwyg.view.focus()
+})
 
 $('toggle-diff').addEventListener('click', (e) => {
   diffPanel.hidden = !diffPanel.hidden
@@ -288,4 +286,4 @@ $('reset-baseline').addEventListener('click', () => {
 
 loadSample(samples.some((s) => s.name === defaultSampleName) ? defaultSampleName : (samples[0]?.name ?? ''))
 
-if (import.meta.env.DEV) Object.assign(window, { playground: { source, wysiwyg, get bound() { return bound }, setReuseRecent: (on: boolean) => void (reuseRecent = on) } })
+if (import.meta.env.DEV) Object.assign(window, { playground: { source, wysiwyg, get bound() { return bound }, setUseCache: (on: boolean) => void (useCache = on), cache } })

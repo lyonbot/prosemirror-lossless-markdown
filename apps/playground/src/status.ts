@@ -1,4 +1,5 @@
 import type { SourcePosition } from './offsets.ts'
+import type { EditSummary } from './source-edits.ts'
 
 /** Everything the status bar displays. */
 export interface StatusInfo {
@@ -11,6 +12,8 @@ export interface StatusInfo {
   serialiser: 'ok' | 'error' | 'idle' | 'pending'
   faithful: boolean | null
   info: Record<string, unknown>
+  /** What the last write-back changed in the source pane; null before the first one. */
+  edits: EditSummary | null
   roundTrip: 'identical' | 'differs' | 'error' | 'pending'
   diagnostics: number
   /** Duration in ms of the last `fromMarkdown` and `toMarkdown` calls. */
@@ -44,6 +47,10 @@ export function renderStatus(el: HTMLElement, s: StatusInfo): void {
   items.push(item('serialiser', s.serialiser, s.serialiser === 'ok' ? 'ok' : s.serialiser === 'error' ? 'bad' : ''))
   items.push(item('faithful', s.faithful === null ? '–' : String(s.faithful), s.faithful === false ? 'warn' : ''))
   items.push(item('round-trip', s.roundTrip, s.roundTrip === 'identical' ? 'ok' : s.roundTrip === 'pending' ? '' : 'bad'))
+  if (s.edits) {
+    const { count, removed, inserted, viaDiff } = s.edits
+    items.push(item('edits', `${count} · ${removed}→${inserted} chars${viaDiff ? ' (text diff)' : ''}`, 'status-edits'))
+  }
   const ms = (v: number | null) => (v === null ? '–' : `${v < 10 ? v.toFixed(1) : Math.round(v)} ms`)
   items.push(item('parse / serialise', `${ms(s.timings.parse)} / ${ms(s.timings.serialise)}`, 'status-timings'))
   if (s.diagnostics) items.push(item('diagnostics', String(s.diagnostics)))

@@ -59,29 +59,25 @@ export function currentAlign(state: Parameters<Command>[0]): Align {
 }
 
 /**
- * GFM tables have exactly one header row and one alignment per column. After any
- * user edit, cells of the first row become headers, other rows plain cells, and
- * every cell takes the alignment of its column (the first non-null one), so cells
- * created by `prosemirror-tables` commands (default attrs) fit their column.
+ * Every cell takes the alignment of its column (the first non-null one), so cells created by
+ * `prosemirror-tables` commands (default attrs) fit their column. The header row itself is kept
+ * by `markdownConstraints`, not here.
  */
-function normalizeTables(): Plugin {
+function inheritColumnAlignment(): Plugin {
   return new Plugin({
     appendTransaction(trs, _old, state) {
       if (!trs.some((tr) => tr.docChanged && !tr.getMeta(externalMeta))) return null
       const tr = state.tr
       state.doc.descendants((node: Node, pos: number) => {
         if (node.type.spec.tableRole !== 'table') return true
-        const header = state.schema.nodes.table_header!
-        const cell = state.schema.nodes.table_cell!
         // The `forEach` index is the child index, which is the column since the model has no spans.
         const aligns: Align[] = []
         node.forEach((row) => row.forEach((c, _o, col) => void (aligns[col] ??= (c.attrs.align as Align) ?? null)))
-        node.forEach((row, rowOffset, r) => {
+        node.forEach((row, rowOffset) => {
           row.forEach((c, cellOffset, col) => {
-            const type = r === 0 ? header : cell
             const align = aligns[col] ?? null
-            if (c.type === type && (c.attrs.align ?? null) === align) return
-            tr.setNodeMarkup(pos + 1 + rowOffset + 1 + cellOffset, type, { ...c.attrs, align })
+            if ((c.attrs.align ?? null) === align) return
+            tr.setNodeMarkup(pos + 1 + rowOffset + 1 + cellOffset, undefined, { ...c.attrs, align })
           })
         })
         return false
@@ -93,5 +89,5 @@ function normalizeTables(): Plugin {
 
 /** Plugins for editing GFM tables: `prosemirror-tables` editing, cell navigation, normalisation. */
 export function tableEditingPlugins(): Plugin[] {
-  return [tableEditing(), keymap({ Tab: nextCell(1), 'Shift-Tab': nextCell(-1), Enter: enterInCell }), normalizeTables()]
+  return [tableEditing(), keymap({ Tab: nextCell(1), 'Shift-Tab': nextCell(-1), Enter: enterInCell }), inheritColumnAlignment()]
 }

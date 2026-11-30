@@ -1,3 +1,4 @@
+import { skipConstraintsMeta } from '@lyonbot/prosemirror-lossless-markdown'
 import { baseKeymap, toggleMark } from 'prosemirror-commands'
 import { history, redo, undo } from 'prosemirror-history'
 import { inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules'
@@ -81,6 +82,8 @@ export interface WysiwygPaneOptions {
   nodeViews?: Record<string, NodeViewConstructor>
   /** Extra plugins, placed before the built-in key bindings so they take precedence. */
   plugins?: Plugin[]
+  /** Plugin keeping the document expressible in Markdown (`markdownConstraints`); placed before every key binding. Can be swapped later with {@link WysiwygPane.setConstraints}. */
+  constraints?: Plugin | null
   /** Called after document, selection or focus changes; `fromUser` is false for {@link WysiwygPane.setDoc}. */
   onUpdate(info: { docChanged: boolean; fromUser: boolean }): void
 }
@@ -95,47 +98,50 @@ export interface WysiwygPane {
    */
   setDoc(doc: Node, options?: { undoable?: boolean }): void
   selection(): Range
+  /** Install, replace or (with `null`) remove the constraints plugin, keeping the document, selection, history and other plugin state. */
+  setConstraints(plugin: Plugin | null): void
   /** Show a secondary caret/range, or hide it with `null`. `reveal` scrolls it into view when off-screen. */
   setSecondary(range: Range | null, reveal?: boolean): void
   hasFocus(): boolean
 }
 
 /** Create the ProseMirror pane inside `options.parent`. */
-export function createWysiwygPane({ parent, schema, doc, nodeViews = {}, plugins = [], onUpdate }: WysiwygPaneOptions): WysiwygPane {
+export function createWysiwygPane({ parent, schema, doc, nodeViews = {}, plugins = [], constraints = null, onUpdate }: WysiwygPaneOptions): WysiwygPane {
   const { nodes, marks } = schema
   const listItem = nodes.list_item!
-  const state = EditorState.create({
-    doc,
-    plugins: [
-      inputRulesPlugin(schema),
-      history(),
-      ...plugins,
-      keymap({
-        'Mod-z': undo,
-        'Mod-y': redo,
-        'Shift-Mod-z': redo,
-        'Mod-b': toggleMark(marks.strong!),
-        'Mod-i': toggleMark(marks.em!),
-        'Mod-`': toggleMark(marks.code!),
-        ...(marks.strikethrough ? { 'Mod-Shift-x': toggleMark(marks.strikethrough) } : {}),
-        'Shift-Enter': insertHardBreak,
-        Enter: splitListItem(listItem),
-        Tab: sinkListItem(listItem),
-        'Shift-Tab': liftListItem(listItem),
-        'Mod-]': sinkListItem(listItem),
-        'Mod-[': liftListItem(listItem),
-      }),
-      keymap(baseKeymap),
-      secondaryPlugin,
-    ],
-  })
+  const baseInputRules = inputRulesPlugin(schema)
+  const baseHistory = history()
+  const bindings = [
+    keymap({
+      'Mod-z': undo,
+      'Mod-y': redo,
+      'Shift-Mod-z': redo,
+      'Mod-b': toggleMark(marks.strong!),
+      'Mod-i': toggleMark(marks.em!),
+      'Mod-`': toggleMark(marks.code!),
+      ...(marks.strikethrough ? { 'Mod-Shift-x': toggleMark(marks.strikethrough) } : {}),
+      'Shift-Enter': insertHardBreak,
+      Enter: splitListItem(listItem),
+      Tab: sinkListItem(listItem),
+      'Shift-Tab': liftListItem(listItem),
+      'Mod-]': sinkListItem(listItem),
+      'Mod-[': liftListItem(listItem),
+    }),
+    keymap(baseKeymap),
+    secondaryPlugin,
+  ]
+  const pluginList = (constraint: Plugin | null): Plugin[] => [baseInputRules, baseHistory, ...(constraint ? [constraint] : []), ...plugins, ...bindings]
+  const state = EditorState.create({ doc, plugins: pluginList(constraints) })
 
   const view: EditorView = new EditorView(parent, {
     state,
     nodeViews: { ...defaultNodeViews, ...nodeViews },
     dispatchTransaction(tr) {
-      view.updateState(view.state.apply(tr))
-      if (tr.docChanged || tr.selectionSet) onUpdate({ docChanged: tr.docChanged, fromUser: tr.docChanged && !tr.getMeta(externalMeta) })
+      // Plugins may append transactions (constraints, table fix-ups) that change the document even when `tr` itself only moved the selection.
+      const { state: next, transactions } = view.state.applyTransaction(tr)
+      view.updateState(next)
+      const docChanged = transactions.some((t) => t.docChanged)
+      if (docChanged || tr.selectionSet) onUpdate({ docChanged, fromUser: transactions.some((t) => t.docChanged && !t.getMeta(externalMeta)) })
     },
     handleDOMEvents: {
       focus: () => void onUpdate({ docChanged: false, fromUser: false }),
@@ -149,7 +155,7 @@ export function createWysiwygPane({ parent, schema, doc, nodeViews = {}, plugins
     setDoc(next, { undoable = false } = {}) {
       const old = view.state.doc
       if (old.eq(next)) return
-      const tr = view.state.tr.setMeta(externalMeta, true)
+      const tr = view.state.tr.setMeta(externalMeta, true).setMeta(skipConstraintsMeta, true)
       if (undoable) tr.setMeta('appendedTransaction', tr)
       else tr.setMeta('addToHistory', false)
       const start = old.content.findDiffStart(next.content)
@@ -166,6 +172,7 @@ export function createWysiwygPane({ parent, schema, doc, nodeViews = {}, plugins
       if (!tr.doc.eq(next)) tr.replaceWith(0, tr.doc.content.size, next.content)
       view.dispatch(tr)
     },
+    setConstraints: (plugin) => view.updateState(view.state.reconfigure({ plugins: pluginList(plugin) })),
     selection: () => ({ from: view.state.selection.from, to: view.state.selection.to }),
     setSecondary(range, reveal = false) {
       view.dispatch(view.state.tr.setMeta(secondaryKey, range))
