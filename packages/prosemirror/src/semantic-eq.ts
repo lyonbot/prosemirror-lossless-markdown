@@ -35,7 +35,12 @@ function significantChildren(node: Node): Node[] {
 }
 
 function marksEq(a: readonly Mark[], b: readonly Mark[]): boolean {
-  return a.length === b.length && a.every((m, i) => m.type === b[i]!.type && attrsEq(m.type, m.attrs, b[i]!.attrs))
+  return a.length === b.length && a.every((m, i) => markEq(m, b[i]!))
+}
+
+/** Whether two marks mean the same, ignoring style hints (as {@link semanticEq} compares marks). */
+export function markEq(a: Mark, b: Mark): boolean {
+  return a.type === b.type && attrsEq(a.type, a.attrs, b.attrs)
 }
 
 function attrsEq(type: NodeType | MarkType, a: Attrs, b: Attrs): boolean {

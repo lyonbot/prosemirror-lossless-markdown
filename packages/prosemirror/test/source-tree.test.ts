@@ -81,6 +81,16 @@ describe('SourceTree: block ranges', () => {
     ])
   })
 
+  it('a blank first code line keeps its container prefix out of the line ending after it', () => {
+    // `> ```\n>\n> a`: the first content line is the blank `>` line at offset 6
+    const code = only('> ```\n>\n> a\n> ```\n').children[0]!
+    expect(code).toMatchObject({ contentFrom: 7, contentTo: 11 })
+    expect(segs(code)).toEqual([
+      { kind: 'unit', unit: 'lineEnding', text: '\n', from: 7, to: 10, pos: 0, size: 1 },
+      { kind: 'literal', from: 10, to: 11, pos: 1, size: 1 },
+    ])
+  })
+
   it('indented code maps partially consumed tabs as units', () => {
     const code = only('>\t\tfoo\n').children[0]!
     expect(segs(code)).toEqual([

@@ -146,7 +146,8 @@ export function finishInline(source: string, state: InlineState, from: number): 
     const last = out[out.length - 1]
     if (absorbable(seg) && isLine(last)) last!.to = seg.to
     else if (isLine(seg)) {
-      while (absorbable(out[out.length - 1])) seg.from = out.pop()!.from
+      // Trivia before the first content is the first line's own prefix: it stays trivia and is trimmed below.
+      if (out.some((s) => s.kind !== 'trivia')) while (absorbable(out[out.length - 1])) seg.from = out.pop()!.from
       out.push(seg)
     } else if (seg.kind === 'literal' && last?.kind === 'literal' && last.to === seg.from) {
       last.to = seg.to
