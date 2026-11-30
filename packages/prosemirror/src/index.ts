@@ -27,6 +27,8 @@ export { type CodeBlockNodeOptions, codeBlockNode } from './helpers/code-block-n
 export { type HtmlBlockNodeOptions, htmlBlockNode, htmlTagAttributes } from './helpers/html-block-node.ts'
 export { gfm, gfmAutolinkLiteral, gfmFootnote, gfmStrikethrough, gfmTable, gfmTaskListItem, htmlBreaks } from './gfm/index.ts'
 export type { Bound } from './from-markdown.ts'
+export { type MarkdownConstraintsOptions, markdownConstraints, skipConstraintsMeta } from './constraints.ts'
+export { type BoundCache, type BoundCacheOptions, createBoundCache } from './bound-cache.ts'
 export type { BlockSource, Diagnostic, InlineMap, InlineSegment, MarkSpan, SourceRange, UnitKind } from './source-tree.ts'
 export { type Bias, type SourceMap, createSourceMap } from './source-map.ts'
 export type { Escalation, ToMarkdownResult } from './to-markdown.ts'

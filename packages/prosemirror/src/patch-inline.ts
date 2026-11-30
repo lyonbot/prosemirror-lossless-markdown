@@ -140,7 +140,7 @@ export function patchTextblock(old: Node, src: BlockSource, next: Node, env: Tex
   }
 
   const root = buildSpanTree(old, src)
-  let hunks = diffHunks(old, next)
+  let hunks = diffHunks(old, next).map((h) => widenOverEdgeEntities(h, old, src))
   for (;;) {
     const placed = hunks.map((h) => place(root, old, next, h, env.source))
     const clash = placed.findIndex((p, i) => i > 0 && placed[i - 1]!.hi >= p.lo)
@@ -223,6 +223,27 @@ function place(root: SpanNode, old: Node, next: Node, h: Hunk, source: string): 
     }
     return { x, lo, hi, S, E, newFrom: lo + dl, newTo: hi + dr }
   }
+}
+
+const isBreakNode = (node: Node | null | undefined) => node?.type.name === 'hard_break' || node?.type.name === 'soft_break'
+
+/**
+ * Widen a hunk over whitespace written as character references at a line
+ * edge right next to it (`hello&#32;` before typing at its end): they were
+ * encoded only because of the edge, and are printed again as the hunk's
+ * surroundings now require. Entities elsewhere keep their spelling.
+ */
+function widenOverEdgeEntities(h: Hunk, old: Node, src: BlockSource): Hunk {
+  const entityAt = (pos: number) => src.inline!.segments.some((s) => s.pos === pos && s.size === 1 && s.kind === 'unit' && s.unit === 'charref' && /^[ \t]$/.test(s.text))
+  let a0 = h.a0
+  while (a0 > 0 && entityAt(a0 - 1)) a0--
+  const lineEnd = h.a0 === old.content.size || isBreakNode(old.childAfter(h.a0).node)
+  let a1 = h.a1
+  while (a1 < old.content.size && entityAt(a1)) a1++
+  const lineStart = h.a1 === 0 || isBreakNode(old.childBefore(h.a1).node)
+  const left = lineEnd ? h.a0 - a0 : 0
+  const right = lineStart ? a1 - h.a1 : 0
+  return { a0: h.a0 - left, a1: h.a1 + right, b0: h.b0 - left, b1: h.b1 + right }
 }
 
 /** One inline unit for diffing: a character of text with its marks, or a non-text inline node. */

@@ -37,6 +37,13 @@ describe('fromMarkdown: blocks', () => {
     expectDoc('>\n', doc(n('blockquote', null, [p()])))
   })
 
+  it('a blank line ending the last item does not loosen a list (CommonMark, unlike micromark inside a blockquote)', () => {
+    const quoted = (tight: boolean) =>
+      doc(n('blockquote', null, [n('bullet_list', { marker: '-', tight }, [n('list_item', null, [p(t('a'))])]), n('blockquote', null, [p(t('b'))])]))
+    expectDoc('> - a\n>\n> > b\n', quoted(true))
+    expectDoc('> - a\n>\n> - c\n', doc(n('blockquote', null, [n('bullet_list', { marker: '-', tight: false }, [n('list_item', null, [p(t('a'))]), n('list_item', null, [p(t('c'))])])])))
+  })
+
   it('bullet lists: marker, tightness, empty items', () => {
     expectDoc('+ a\n+ b\n', doc(n('bullet_list', { marker: '+', tight: true }, [n('list_item', null, [p(t('a'))]), n('list_item', null, [p(t('b'))])])))
     expectDoc('* a\n\n* b\n', doc(n('bullet_list', { marker: '*', tight: false }, [n('list_item', null, [p(t('a'))]), n('list_item', null, [p(t('b'))])])))

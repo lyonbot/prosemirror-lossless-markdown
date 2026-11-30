@@ -185,7 +185,7 @@ describe('table: structural edits', () => {
     expectEdit('| a | b |\n| - | - |\n| c |\n', (tr) => tr.insert(nodePos(tr.doc, 'table_cell', 0) + tr.doc.nodeAt(nodePos(tr.doc, 'table_cell', 0))!.nodeSize, cell('table_cell', null)), '| a | b |\n| - | - |\n| c |  |\n')
   })
 
-  it('adding a column or changing alignment reprints the table canonically', () => {
+  it('adding a column or changing alignment patches cells and the delimiter row', () => {
     const addColumn = (tr: Transaction) => {
       for (let i = 2; i >= 0; i--) {
         const pos = nodePos(tr.doc, 'table_row', i)
@@ -193,14 +193,14 @@ describe('table: structural edits', () => {
         tr.insert(pos + r.nodeSize - 1, cell(i === 0 ? 'table_header' : 'table_cell', 'center', t('z')))
       }
     }
-    expectEdit(src, addColumn, '| a | b | z |\n| --- | --- | :-: |\n| c | d | z |\n| e | f | z |\n')
+    expectEdit(src, addColumn, '| a | b | z |\n|---|---| :-: |\n| c | d | z |\n| e | f | z |\n')
     const align = (tr: Transaction) => {
       for (const name of ['table_header', 'table_cell'])
         tr.doc.descendants((node, pos) => {
           if (node.type.name === name && node.textContent < 'b') tr.setNodeMarkup(pos, undefined, { ...node.attrs, align: 'right' })
         })
     }
-    expectEdit('| a | b |\n|---|---|\n| a | x |\n', align, '| a | b |\n| --: | --- |\n| a | x |\n')
+    expectEdit('| a | b |\n|---|---|\n| a | x |\n', align, '| a | b |\n|--:|---|\n| a | x |\n')
   })
 
   it('spans cannot be written in GFM: the document is not faithful', () => {
@@ -222,5 +222,139 @@ describe('table: canonical print', () => {
     const res = md.toMarkdown(n('doc', null, [table]))
     expect(res.markdown).toBe('| a\\|b | c |  | e |\n| --- | :-- | :-: | --: |\n| x<br>y | `` ` `` |\n')
     expect(res.faithful).toBe(true)
+  })
+})
+
+/** Cells of column `col` in every row of the first table (rows too short to have it are skipped), with their positions. */
+function columnCells(d: Node, col: number): { node: Node; pos: number; row: number }[] {
+  const out: { node: Node; pos: number; row: number }[] = []
+  let row = 0
+  d.descendants((node, pos) => {
+    if (node.type.name !== 'table_row') return true
+    let at = pos + 1
+    for (let k = 0; k < Math.min(col, node.childCount); k++) at += node.child(k).nodeSize
+    if (col < node.childCount) out.push({ node: node.child(col), pos: at, row })
+    row++
+    return false
+  })
+  return out
+}
+
+/** Set `align` on column `col` of the first table, in the rows `only` accepts (all by default). */
+const setAlign =
+  (col: number, align: string | null, only: (row: number) => boolean = () => true) =>
+  (tr: Transaction) => {
+    for (const c of columnCells(tr.doc, col)) if (only(c.row)) tr.setNodeMarkup(c.pos, undefined, { ...c.node.attrs, align })
+  }
+
+/** Insert a cell of `text` at column `col` of every row (at the end of a shorter row), a header cell in the first row. */
+const insertColumn =
+  (col: number, text: string, align: string | null = null) =>
+  (tr: Transaction) => {
+    const rows = tr.doc.firstChild!.childCount
+    for (let i = rows - 1; i >= 0; i--) {
+      const pos = nodePos(tr.doc, 'table_row', i)
+      const r = tr.doc.nodeAt(pos)!
+      let at = pos + 1
+      for (let k = 0; k < Math.min(col, r.childCount); k++) at += r.child(k).nodeSize
+      tr.insert(at, cell(i === 0 ? 'table_header' : 'table_cell', align, t(text)))
+    }
+  }
+
+/** Delete column `col` from every row that has it. */
+const deleteColumn = (col: number) => (tr: Transaction) => {
+  for (const c of columnCells(tr.doc, col).reverse()) tr.delete(c.pos, c.pos + c.node.nodeSize)
+}
+
+describe('table: column alignment patches the delimiter row only', () => {
+  const sample = [
+    '| Name   |  Qty | Note              |',
+    '|:-------|-----:|:-----------------:|',
+    '| apple  |   3  | a \\| b            |',
+    '| pear | 12 |   line<br>break |',
+    '| ~~fig~~ | 7 |  |',
+    '',
+  ].join('\n')
+  const withDelimiter = (row: string) => sample.replace('|:-------|-----:|:-----------------:|', row)
+
+  it('left -> right keeps the delimiter cell width and every other byte', () => {
+    expectEdit(sample, setAlign(0, 'right'), withDelimiter('|-------:|-----:|:-----------------:|'))
+  })
+
+  it('right -> center and right -> none keep the width', () => {
+    expectEdit(sample, setAlign(1, 'center'), withDelimiter('|:-------|:----:|:-----------------:|'))
+    expectEdit(sample, setAlign(1, null), withDelimiter('|:-------|------|:-----------------:|'))
+  })
+
+  it('removing a center alignment', () => {
+    expectEdit(sample, setAlign(2, null), withDelimiter('|:-------|-----:|-------------------|'))
+  })
+
+  it('no alignment -> center keeps the surrounding spaces', () => {
+    expectEdit('| a | b |\n| --- | ----- |\n| c | d |\n', setAlign(1, 'center'), '| a | b |\n| --- | :---: |\n| c | d |\n')
+  })
+
+  it('a too narrow delimiter cell grows to keep at least one dash', () => {
+    expectEdit('a | b\n:--|--\nc | d\n', setAlign(1, 'center'), 'a | b\n:--|:-:\nc | d\n')
+    expectEdit('|a|\n|-|\n|b|\n', setAlign(0, 'right'), '|a|\n|-:|\n|b|\n')
+  })
+
+  it('rows without outer pipes, CRLF, containers', () => {
+    expectEdit('a | b\n:--|--\nc | d\n', setAlign(0, 'right'), 'a | b\n--:|--\nc | d\n')
+    expectEdit('| a | b |\r\n|:--|---|\r\n| c | d |\r\n', setAlign(0, 'right'), '| a | b |\r\n|--:|---|\r\n| c | d |\r\n')
+    expectEdit('> | a |\n> |---|\n> | b |\n', setAlign(0, 'left'), '> | a |\n> |:--|\n> | b |\n')
+    expectEdit('- | a |\n  |---|\n  | b |\n', setAlign(0, 'right'), '- | a |\n  |--:|\n  | b |\n')
+  })
+
+  it('alignment and cell content changed together', () => {
+    expectEdit(
+      '| a  | b |\n|----|---|\n| c  | d |\n',
+      (tr) => {
+        setAlign(0, 'center')(tr)
+        tr.insertText('x', posOf(tr.doc, 'c') + 1)
+      },
+      '| a  | b |\n|:--:|---|\n| cx  | d |\n',
+    )
+  })
+
+  it('alignment differing within a column cannot be written: reprinted, not faithful', () => {
+    const { doc, res } = edit('| a | b |\n|---|---|\n| c | d |\n', setAlign(0, 'right', (r) => r === 0), md)
+    expect(res.markdown).toBe('| a | b |\n| --: | --- |\n| c | d |\n')
+    expect(res.faithful).toBe(false)
+    checkBound(res, doc, { md })
+  })
+})
+
+describe('table: adding and deleting columns patches each row', () => {
+  it('a column at the end', () => {
+    expectEdit('a | b\n--|--\nc | d\n', insertColumn(2, 'z'), 'a | b | z\n--|-- | ---\nc | d | z\n')
+  })
+
+  it('a column in the middle or at the start keeps the other cells and padding', () => {
+    expectEdit('| a  | b |\n|:---|--:|\n| c  | d |\n', insertColumn(1, 'z', 'right'), '| a  | z | b |\n|:---| --: |--:|\n| c  | z | d |\n')
+    expectEdit('| a | b |\n|---|---|\n| c | d |\n', insertColumn(0, 'z', 'left'), '| z | a | b |\n| :-- |---|---|\n| z | c | d |\n')
+    expectEdit('a | b\n--|--\nc | d\n', insertColumn(0, 'z'), 'z | a | b\n--- | --|--\nz | c | d\n')
+  })
+
+  it('deleting a column removes its cells with one pipe each', () => {
+    const src = '| a  | b | c |\n|:---|--:|:-:|\n| d  | e | f |\n'
+    expectEdit(src, deleteColumn(1), '| a  | c |\n|:---|:-:|\n| d  | f |\n')
+    expectEdit(src, deleteColumn(0), '| b | c |\n|--:|:-:|\n| e | f |\n')
+    expectEdit(src, deleteColumn(2), '| a  | b |\n|:---|--:|\n| d  | e |\n')
+    expectEdit('a | b\n--|:-\nc | d\n', deleteColumn(0), '| b\n|:-\n| d\n')
+    expectEdit('a | b\n--|:-\nc | d\n', deleteColumn(1), 'a |\n--|\nc |\n')
+  })
+
+  it('short rows only change where they have the cell', () => {
+    const src = '| a | b | c |\n|---|---|---|\n| d |\n| e | f | g |\n| h | i |\n'
+    expectEdit(src, insertColumn(3, 'z'), '| a | b | c | z |\n|---|---|---| --- |\n| d | z |\n| e | f | g | z |\n| h | i | z |\n')
+    expectEdit(src, insertColumn(1, 'z'), '| a | z | b | c |\n|---| --- |---|---|\n| d | z |\n| e | z | f | g |\n| h | z | i |\n')
+    expectEdit(src, deleteColumn(1), '| a | c |\n|---|---|\n| d |\n| e | g |\n| h |\n')
+    expectEdit(src, deleteColumn(2), '| a | b |\n|---|---|\n| d |\n| e | f |\n| h | i |\n')
+  })
+
+  it('a column in a CRLF document or a container', () => {
+    expectEdit('| a |\r\n|---|\r\n| b |\r\n', insertColumn(1, 'z'), '| a | z |\r\n|---| --- |\r\n| b | z |\r\n')
+    expectEdit('> | a | b |\n> |---|---|\n> | c | d |\n', deleteColumn(0), '> | b |\n> |---|\n> | d |\n')
   })
 })

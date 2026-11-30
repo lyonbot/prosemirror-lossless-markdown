@@ -4,7 +4,7 @@ import type { Node, NodeType, Schema } from 'prosemirror-model'
 import { EditorState, type Transaction } from 'prosemirror-state'
 import { canJoin, canSplit, findWrapping, liftTarget } from 'prosemirror-transform'
 import { afterAll, expect, it } from 'vitest'
-import type { BlockSource, Bound, Escalation, Markdown } from '../../src/index.ts'
+import { type BlockSource, type Bound, type Escalation, type Markdown, markdownConstraints } from '../../src/index.ts'
 import { checkBound } from '../edit-helpers.ts'
 
 /** `PATCH_FUZZ_RUNS=5000 pnpm vitest run packages/prosemirror/test/patch-fuzz.test.ts` for a deeper search. */
@@ -179,6 +179,15 @@ function changedLines(before: string, after: string): [number, number] | null {
   return [p, Math.max(p, a.length - 1 - q)]
 }
 
+/** Length of the longer of the two differing middles of `a` and `b` (after their common prefix and suffix). */
+function changedSpan(a: string, b: string): number {
+  let p = 0
+  while (p < a.length && p < b.length && a[p] === b[p]) p++
+  let q = 0
+  while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++
+  return Math.max(a.length - p - q, b.length - p - q)
+}
+
 /** The only top-level index whose child changed, when old and new have the same number of top-level children. */
 function singleChangedBlock(a: Node, b: Node): number | null {
   if (a.childCount !== b.childCount) return null
@@ -213,9 +222,11 @@ function crowdedPlaceholders(b: Bound): boolean {
 /**
  * Random edits (up to three operations) on random samples, serialised against
  * the sample's bound document with configuration `md`. `extraOps` adds
- * operation kinds for the configuration's node types.
+ * operation kinds for the configuration's node types. With `constraints`, the
+ * edit is dispatched to an editor state running `markdownConstraints`, whose
+ * fix-up is part of the serialised document.
  */
-export function randomEditSuite(md: Markdown, samples: readonly Sample[], extraOps: Readonly<Record<string, OpHandler>>, label: string): void {
+export function randomEditSuite(md: Markdown, samples: readonly Sample[], extraOps: Readonly<Record<string, OpHandler>>, label: string, options: { constraints?: boolean } = {}): void {
   const stats = {
     cases: 0,
     edited: 0,
@@ -225,9 +236,12 @@ export function randomEditSuite(md: Markdown, samples: readonly Sample[], extraO
     singleLocal: 0,
     nonLocal: [] as string[],
     crowded: 0,
+    /** Characters between the common prefix and suffix of base and output, summed over faithful outputs. */
+    span: 0,
   }
 
   const bounds = samples.map((s) => md.fromMarkdown(s.markdown))
+  const plugins = options.constraints ? [markdownConstraints(md)] : []
   const op = fc.record({
     kind: fc.constantFrom(...BASE_OPS, ...Object.keys(extraOps)),
     a: fc.double({ min: 0, max: 1, noNaN: true, maxExcluded: true }),
@@ -239,9 +253,11 @@ export function randomEditSuite(md: Markdown, samples: readonly Sample[], extraO
     fc.assert(
       fc.property(fc.nat(samples.length - 1), fc.array(op, { minLength: 1, maxLength: 3 }), (sample, ops) => {
         const base = bounds[sample]!
-        const tr = EditorState.create({ doc: base.doc }).tr
+        const state = EditorState.create({ doc: base.doc, plugins })
+        const tr = state.tr
         for (const o of ops) apply(tr, o, md.schema, extraOps)
-        const doc = tr.doc
+        const doc = state.applyTransaction(tr).state.doc
+        doc.check()
         stats.cases++
         if (doc === base.doc) return
         stats.edited++
@@ -249,7 +265,10 @@ export function randomEditSuite(md: Markdown, samples: readonly Sample[], extraO
         stats.levels[res.escalation]++
         if (process.env.PATCH_FUZZ_VERBOSE && (!res.faithful || res.escalation === 'document'))
           console.info(`  ${res.faithful ? 'document' : 'UNFAITHFUL'} ${samples[sample]!.name} ${JSON.stringify(ops.map((o) => o.kind))}: ${JSON.stringify(base.source)} -> ${JSON.stringify(res.markdown)}\n    doc ${JSON.stringify(doc.toJSON())}`)
-        if (res.faithful) expect(md.semanticEq(md.fromMarkdown(res.markdown).doc, doc)).toBe(true)
+        if (res.faithful) {
+          expect(md.semanticEq(md.fromMarkdown(res.markdown).doc, doc)).toBe(true)
+          stats.span += changedSpan(base.source, res.markdown)
+        }
         else {
           stats.unfaithful++
           expect(md.toMarkdown(doc).faithful, 'canonical print faithful but patch is not').toBe(false)
@@ -279,7 +298,7 @@ export function randomEditSuite(md: Markdown, samples: readonly Sample[], extraO
       `random edits (${label}): ${stats.cases} cases, ${stats.edited} changed the document; escalation ${JSON.stringify(stats.levels)}; ` +
         `unfaithful ${stats.unfaithful} (${pct(stats.unfaithful, stats.edited)}); ` +
         `single-top-level-block edits ${stats.single}, changed lines within the block ± blank lines ${stats.singleLocal} (${pct(stats.singleLocal, stats.single)}); ` +
-        `crowded placeholders (mapping not checked) ${stats.crowded}`,
+        `crowded placeholders (mapping not checked) ${stats.crowded}; mean changed span ${(stats.span / Math.max(1, stats.edited - stats.unfaithful)).toFixed(1)} chars`,
     )
     if (process.env.PATCH_FUZZ_VERBOSE) for (const line of stats.nonLocal) console.info(`  ${line}`)
   })

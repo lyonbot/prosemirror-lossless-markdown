@@ -9,7 +9,7 @@ pnpm typecheck   # tsc -b
 pnpm build       # emit dist/ for publishable packages
 ```
 
-Deeper property runs: `FUZZ_RUNS=50000` (parse invariants), `PATCH_FUZZ_RUNS=5000 PATCH_FUZZ_SEED=<n>` (random edits; add `PATCH_FUZZ_VERBOSE=1` for unfaithful and non-local cases), `LOCALITY_VERBOSE=1` (single-character edit sites that are not one-character insertions). Each runs for the CommonMark and the GFM configuration; select one with `-t gfm` / `-t commonmark`.
+Deeper property runs: `FUZZ_RUNS=50000` (parse invariants), `PATCH_FUZZ_RUNS=5000 PATCH_FUZZ_SEED=<n>` (random edits, plain and through `markdownConstraints` in `patch-fuzz-constraints.test.ts`; add `PATCH_FUZZ_VERBOSE=1` for unfaithful and non-local cases), `LOCALITY_VERBOSE=1` (single-character edit sites that are not one-character insertions). Each runs for the CommonMark and the GFM configuration; select one with `-t gfm` / `-t commonmark`.
 
 ## Playground
 
@@ -50,9 +50,12 @@ The one `Markdown` instance (GFM, a `mermaid` code-block node, a `custom_block` 
 | `packages/prosemirror/src/segments.ts` | inline segment building and source/decoded-text alignment |
 | `packages/prosemirror/src/char-ref.ts` | character reference decoding (micromark-compatible) |
 | `packages/prosemirror/src/source-map.ts` | `createSourceMap`: doc position ⇄ source offset |
-| `packages/prosemirror/src/to-markdown.ts` | serialise with a configuration: patch or print, verify by re-parsing, escalation ladder |
+| `packages/prosemirror/src/to-markdown.ts` | serialise with a configuration: patch or print, verify by re-parsing, escalation ladder (innermost bad container first) |
+| `packages/prosemirror/src/constraints.ts` | `markdownConstraints`: editor plugin normalising edge whitespace, list tightness, unwritable breaks, header-less tables |
+| `packages/prosemirror/src/bound-cache.ts` | `createBoundCache`: recent bounds; exact-match reuse and best-base choice for undo |
 | `packages/prosemirror/src/patch.ts` | block-level diff (identity alignment, groups, separators, container prefixes) → source edits |
 | `packages/prosemirror/src/patch-inline.ts` | text block diff (hunks, mark-span placement) → source edits |
+| `packages/prosemirror/src/patch-reuse.ts` | splits and joins patched by moving existing source (separator insertion / gap deletion) |
 | `packages/prosemirror/src/rebind.ts` | SourceTree for an edited doc from the re-parse; empty paragraph placement |
 | `packages/prosemirror/src/print-context.ts` | printer handler tables (`Printers`), block environment, print context |
 | `packages/prosemirror/src/print-block.ts` | default block / inline-atom / mark printers, sibling separators, local re-parse check |
@@ -63,6 +66,7 @@ The one `Markdown` instance (GFM, a `mermaid` code-block node, a `custom_block` 
 | `packages/prosemirror/src/gfm/table*.ts` | GFM tables: schema (`table.ts`), conversion (`table-convert.ts`), cell printing and escaping (`table-print.ts`), row / cell patching (`table-patch.ts`) |
 | `packages/prosemirror/src/gfm/html-break.ts` | inline `<br>` as `hard_break` (style hint keeps the spelling) |
 | `packages/prosemirror/test/suites/` | property suites parameterised by a configured instance; `*.test.ts` run them for CommonMark and GFM with per-instance skip-lists |
+| `packages/prosemirror/test/split-join.test.ts` | property: splitting a corpus paragraph inside a word and joining it back restores the source |
 | `apps/playground` | private Vite app: CodeMirror source pane ⇄ ProseMirror pane with caret sync, diff view; entry `src/main.ts`, serialiser adapter `src/sync.ts`, the configured `Markdown` instance, node views and plugins in `src/options.ts` |
 | `packages/corpus` | private: CommonMark spec examples and fixtures (`fixtures/*.md`) shared by tests |
 | `docs/adr` | architecture decision records, append-only |

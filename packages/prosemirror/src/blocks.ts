@@ -116,17 +116,30 @@ function blockquote(node: Nodes, ctx: ConvertContext): Converted[] {
 function list(node: Nodes, ctx: ConvertContext): Converted[] {
   const r = rangeOf(node)
   const l = node as List
-  const tight = !(l.spread || l.children.some((item) => item.spread))
   const items = l.children.flatMap((item, i) => {
     const next = l.children[i + 1]
     return convertBlocks([clipEnd(item, next ? rangeOf(next).from : Number.POSITIVE_INFINITY)], ctx)
   })
+  const tight = isTight(ctx.source, items.map((c) => c.source))
   const firstMarker = ctx.findCst('listItemMarker', r.from, r.to)
   const marker = firstMarker ? ctx.source.slice(firstMarker.start, firstMarker.end) : ''
   const node2 = l.ordered
     ? ctx.schema.nodes.ordered_list!.create({ start: l.start ?? 1, tight, delimiter: marker.slice(-1) || '.' }, items.map((c) => c.node))
     : ctx.schema.nodes.bullet_list!.create({ tight, marker: marker || '-' }, items.map((c) => c.node))
   return [container(ctx, node2, r, r.from, items)]
+}
+
+/**
+ * CommonMark looseness: a list is loose when two adjacent items, or two
+ * adjacent blocks directly inside one item, are separated by a blank line.
+ * Blank lines after the last item do not count. Computed from the source
+ * rather than mdast's `spread`, which (like micromark's HTML output) also
+ * counts a blank line ending a list inside a blockquote.
+ */
+function isTight(source: string, items: readonly BlockSource[]): boolean {
+  const blankBetween = (a: BlockSource, b: BlockSource) => (source.slice(a.to, b.from).match(/\r\n|\r|\n/g) ?? []).length >= 2
+  const separated = (blocks: readonly BlockSource[]) => blocks.some((b, i) => i > 0 && blankBetween(blocks[i - 1]!, b))
+  return !separated(items) && !items.some((item) => separated(item.children.filter((c) => c.from !== c.to)))
 }
 
 /** A copy of `node` ending no later than `limit` (but not before its start): mdast may end a list item past the next one's start. */

@@ -23,7 +23,7 @@ describe('toMarkdown with base: identity', () => {
   it('returns the base when the document is the base document', () => {
     const b = fromMarkdown('a  \n*b*\n')
     const res = toMarkdown(b.doc, b)
-    expect(res).toEqual({ markdown: b.source, bound: b, faithful: true, escalation: 'none' })
+    expect(res).toEqual({ markdown: b.source, bound: b, faithful: true, escalation: 'none', edits: [] })
   })
 
   it('a structurally equal but distinct document changes nothing', () => {
@@ -176,6 +176,30 @@ describe('toMarkdown with base: block edits', () => {
   })
 })
 
+describe('toMarkdown: the edits applied to the base source', () => {
+  it('a typed character is one one-character insertion', () => {
+    const res = expectEdit('a *b*\n\nc\n', (tr) => tr.insertText('x', posOf(tr.doc, 'c')), 'a *b*\n\nxc\n')
+    expect(res.edits).toEqual([{ from: 7, to: 7, text: 'x' }])
+  })
+
+  it('a block reprinted whole is one edit covering its source, though the escalation is inline', () => {
+    const res = expectEdit('a\n\n# b\n\nc\n', (tr) => tr.setNodeMarkup(3, undefined, { level: 2 }), 'a\n\n## b\n\nc\n')
+    expect(res.edits).toEqual([{ from: 3, to: 6, text: '## b' }])
+  })
+
+  it('replaying the edits on the base source gives the output', () => {
+    const { base, res } = edit('> a\n> b\n\n- c\n- d\n', (tr) => tr.insertText('yy', posOf(tr.doc, 'd')).split(posOf(tr.doc, 'b')))
+    let out = base.source
+    for (const e of [...res.edits].sort((x, y) => y.from - x.from)) out = out.slice(0, e.from) + e.text + out.slice(e.to)
+    expect(out).toBe(res.markdown)
+  })
+
+  it('without a base, or printed whole, one edit replaces everything', () => {
+    const doc = fromMarkdown('a\n').doc
+    expect(toMarkdown(doc).edits).toEqual([{ from: 0, to: 0, text: 'a\n' }])
+  })
+})
+
 describe('toMarkdown with base: printers', () => {
   it('a node type without a printer is an error naming the type', () => {
     const md = createMarkdown({ extensions: [{ name: 'widget', nodes: { widget: { group: 'block', atom: true } } }] })
@@ -197,6 +221,21 @@ describe('toMarkdown with base: verification and escalation', () => {
         tr.setNodeMarkup(pos, undefined, { identifier: 'r', label: 'r', url: '/v' })
       },
       '[a](/u)  x\n\n*b*\n\n[r]: /v\n',
+      'block',
+    )
+  })
+
+  it('a block that must be reprinted deep inside a list is reprinted alone, not the whole list', () => {
+    expectEdit(
+      '* a &copy;\n* b\n* ```\n  x\n  ```\n* c &amp;\n',
+      (tr) => tr.insertText('\n```', posOf(tr.doc, 'x') + 1),
+      '* a &copy;\n* b\n* ````\n  x\n  ```\n  ````\n* c &amp;\n',
+      'block',
+    )
+    expectEdit(
+      '> - a &copy;\n>   - ```\n>     x\n>     ```\n> - c &amp;\n',
+      (tr) => tr.insertText('\n```', posOf(tr.doc, 'x') + 1),
+      '> - a &copy;\n>   - ````\n>     x\n>     ```\n>     ````\n> - c &amp;\n',
       'block',
     )
   })
