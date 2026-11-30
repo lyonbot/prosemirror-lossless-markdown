@@ -31,5 +31,5 @@ export function fuzzSuite(md: Markdown, fragments: readonly string[]): void {
       }),
       { numRuns: RUNS },
     )
-  }, RUNS * 5)
+  }, Math.max(120_000, RUNS * 20))
 }

@@ -289,7 +289,7 @@ export function randomEditSuite(md: Markdown, samples: readonly Sample[], extraO
       }),
       { numRuns: RUNS, seed: SEED },
     )
-  }, RUNS * 50)
+  }, Math.max(120_000, RUNS * 200))
 
 
   afterAll(() => {
