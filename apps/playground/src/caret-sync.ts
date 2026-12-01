@@ -24,5 +24,5 @@ export function docToSource(map: SourceMap, sel: Range): Range {
   }
   const from = map.toOffset(sel.from, 1)
   const to = map.toOffset(sel.to, -1)
-  return from <= to ? { from, to } : { from: to, to: from }
+  return from <= to ? { from, to } : { from: to, to }
 }
