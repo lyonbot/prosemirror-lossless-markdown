@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm --filter @lyonbot/playground typecheck
+      - run: pnpm build
+      - name: Verify publishConfig dist ESM exports
+        run: |
+          node --input-type=module -e "
+            import assert from 'node:assert/strict';
+            import { parse, print } from './packages/cst/dist/src/index.js';
+            import { createMarkdown, gfm } from './packages/prosemirror/dist/src/index.js';
+            const src = '# Title\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n- [x] done\n';
+            assert.equal(print(parse(src)), src);
+            const md = createMarkdown({ extensions: [gfm()] });
+            const bound = md.fromMarkdown(src);
+            const res = md.toMarkdown(bound.doc, bound);
+            assert.equal(res.faithful, true);
+            assert.equal(res.markdown, src);
+          "
+      - run: pnpm test
+      - run: pnpm --filter @lyonbot/playground build

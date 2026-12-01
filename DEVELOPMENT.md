@@ -16,7 +16,8 @@ Deeper property runs: `FUZZ_RUNS=50000` (parse invariants), `PATCH_FUZZ_RUNS=500
 ```sh
 pnpm --filter @lyonbot/playground dev    # http://localhost:5173
 pnpm --filter @lyonbot/playground typecheck
-pnpm --filter @lyonbot/playground test   # vitest, apps/playground/test (not part of the root `pnpm test`)
+pnpm --filter @lyonbot/playground test   # vitest, apps/playground/test (also part of the root `pnpm test`)
+pnpm --filter @lyonbot/playground build  # emit apps/playground/dist/
 ```
 
 Samples: `showcase.md` (default; `apps/playground/src/samples/showcase.md`), `packages/corpus/fixtures`, plus generated CRLF, mixed-EOL and ~100k-character `large.md` variants (`apps/playground/src/samples.ts`). WYSIWYG → source write-back goes through a `createBoundCache` (`apps/playground/src/main.ts`; undo restores exact source bytes) and `apps/playground/src/sync.ts`; the library's `edits` become the source pane changes (`apps/playground/src/source-edits.ts`, text-diff fallback when they do not apply to the pane's source) and the written ranges flash for ~1 s (`apps/playground/src/source-pane.ts`). The status bar shows the last `fromMarkdown` / `toMarkdown` timings and `edits <count> · <removed>→<inserted> chars`. The toolbar checkbox "Constraints" (default on) installs / removes `markdownConstraints` live (`setConstraints` in `apps/playground/src/wysiwyg-pane.ts`); doc replacement from the source pane carries `skipConstraintsMeta`. In dev, `window.playground.setUseCache(false)` bypasses the cache. If port 5173 is taken: `pnpm --filter @lyonbot/playground dev --port <n> --bypass-lock`.
