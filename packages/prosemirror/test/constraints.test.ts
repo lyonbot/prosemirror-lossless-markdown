@@ -238,3 +238,22 @@ describe('markdownConstraints: tables', () => {
     expect(e.state.doc.child(0).child(0).child(0).type.name).toBe('table_cell')
   })
 })
+
+describe('markdownConstraints: UTF-16 surrogate pairs', () => {
+  it('Enter after a space following an emoji drops the trailing space at the exact UTF-16 offset', () => {
+    const e = editor('🎉 Three blank lines\n').caret(1 + '🎉 Three '.length).enter()
+    expect(textOf(e.state.doc)).toBe('🎉 Three|blank lines')
+    expect(e.state.selection.from).toBe(posOf(e.state.doc, 'blank'))
+    expect(e.save().markdown).toBe('🎉 Three\n\nblank lines\n')
+  })
+
+  it('leaving a paragraph with an emoji and a trailing hard break removes only the break', () => {
+    const e = editor('🎉 a\n\nnext\n').caret(1 + '🎉 a'.length).shiftEnter()
+    expect(textOf(e.state.doc)).toBe('🎉 a⏎|next')
+    e.caret(posOf(e.state.doc, 'next'))
+    expect(textOf(e.state.doc)).toBe('🎉 a|next')
+    const res = e.save()
+    expect(res.faithful).toBe(true)
+    expect(res.markdown).toBe('🎉 a\n\nnext\n')
+  })
+})

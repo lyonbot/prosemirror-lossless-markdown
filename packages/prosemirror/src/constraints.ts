@@ -182,12 +182,14 @@ class Fixes {
   }
 }
 
-/** A text block's content by offset: text characters, and the other inline nodes. */
+/** A text block's content by offset: UTF-16 code units of text, and the other inline nodes. */
 function units(block: Node): (string | Node)[] {
   const out: (string | Node)[] = []
   block.forEach((child) => {
-    if (child.isText) out.push(...child.text!)
-    else out.push(child)
+    if (child.isText) {
+      const text = child.text!
+      for (let i = 0; i < text.length; i++) out.push(text[i]!)
+    } else out.push(child)
   })
   return out
 }
