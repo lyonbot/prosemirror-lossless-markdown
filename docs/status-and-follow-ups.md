@@ -68,11 +68,15 @@ subagent's report, not independently reproduced.
   (`MAX_ATTEMPTS` in `to-markdown.ts`), plus small isolated re-parses. Windowed verification (re-parse
   only the top-level blocks around each edit, with context for definitions and lazy continuation) is
   the main lever.
-- Parsing runs micromark twice (CST + `mdast-util-from-markdown`). A direct event compiler would
-  halve load time; ADR 0001 marks the mdast join as replaceable.
-- `createSourceMap(...).fromOffset` walks the tree per call; a segment index would help large
-  documents.
-- Local text-block checks append all link definitions: cost ≈ definitions × blocks per print.
+- Parsing runs micromark once: the CST and the vendored mdast compiler share the event list
+  ([ADR 0006](adr/0006-one-micromark-pass.md)). Keep `src/vendor/mdast-compiler.ts` in step with
+  `mdast-util-from-markdown` upgrades (`test/mdast-compiler.test.ts` compares them).
+- Local re-parse checks append only the definitions the snippet could reference
+  (`parseWithDefinitions` in `print-block.ts`).
+- `createSourceMap(...).fromOffset` walks the tree per call (linear in siblings). Binary search over
+  a per-fragment prefix-size array was tried and is slower per keystroke: every edit makes a new top
+  fragment, so the array is rebuilt per query batch; it would only pay off for many queries per doc.
+- 500k-character parses take ~8× the 100k time, not 5×; not yet profiled.
 - Re-measure the 100k-character timings; the numbers above predate GFM.
 - `@lezer/markdown` (incremental) remains the recorded fallback if full parses stay too slow.
 

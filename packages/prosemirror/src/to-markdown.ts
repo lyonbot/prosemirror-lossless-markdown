@@ -3,7 +3,7 @@ import type { Config } from './config.ts'
 import { type Bound, parseMarkdown } from './from-markdown.ts'
 import type { Edit } from './patch-inline.ts'
 import { type BlockKey, type DirtyInfo, type PatchLevel, applyEdits, blockKey, patchDocument } from './patch.ts'
-import { definitionLines, isEmptyParagraph } from './print-block.ts'
+import { isEmptyParagraph, parseWithDefinitions } from './print-block.ts'
 import { MissingPrinterError, type PrintContext, createPrintContext } from './print-context.ts'
 import { rebind } from './rebind.ts'
 import { semanticEq } from './semantic-eq.ts'
@@ -170,7 +170,7 @@ function badPath(node: Node, parsed: Node, config: Config, path: number[] = []):
  */
 function isolatedFaithful(node: Node, ctx: PrintContext): boolean {
   const lines = ctx.printBlock(node, { parent: node.type.schema.topNodeType.create(), prev: null, next: null, gapBefore: 0, prevMarker: null, nextMarker: null })
-  const parsed = ctx.parse(`${lines.join('\n')}\n\n${definitionLines(ctx)}`).doc
+  const parsed = parseWithDefinitions(ctx, lines.join('\n'), '').doc
   const first = parsed.firstChild
   return isEmptyParagraph(node) || (first !== null && semanticEq(first, node))
 }

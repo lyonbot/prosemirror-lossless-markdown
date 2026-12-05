@@ -1,6 +1,6 @@
 import type { Node } from 'prosemirror-model'
 import type { TextblockPatchOptions } from '../extension.ts'
-import { childrenOf, definitionLines, verified } from '../print-block.ts'
+import { childrenOf, parseWithDefinitions, verified } from '../print-block.ts'
 import type { BlockPrinter, PrintContext } from '../print-context.ts'
 import { printInline } from '../print-inline.ts'
 import { semanticEq } from '../semantic-eq.ts'
@@ -42,7 +42,7 @@ export function escapeCell(printed: string, at: { end: boolean }): string {
 
 /** Whether `content` written as the only cell of a one-column table parses back to `cell`'s content. */
 function cellReparsesAs(content: string, cell: Node, ctx: PrintContext): boolean {
-  const table = ctx.parse(`| ${content} |\n| --- |\n\n${definitionLines(ctx)}\n`).doc.firstChild
+  const table = parseWithDefinitions(ctx, `| ${content} |\n| --- |`).doc.firstChild
   const parsed = table?.type.name === 'table' ? table.firstChild?.firstChild : null
   return !!parsed && semanticEq(cell.type.create(cell.attrs, parsed.content), cell)
 }
