@@ -21,7 +21,7 @@ session. Architecture and reasons live in the ADRs; file-level index lives in `D
 | Playground | done (comment sidebar on `./annotations`, comments saved per sample in `localStorage`) | `apps/playground/src/main.ts`, options in `src/options.ts`, comments `src/comments.ts` |
 | Documentation site (VitePress, tested examples, live demo) | done, deployed to GitHub Pages | `apps/site/docs/index.md`, examples `apps/site/examples/` |
 | CI, Pages deploy | done | `.github/workflows/` |
-| npm publish | packages versioned `1.0.0` with `publishConfig.access: public`; main package renamed to unscoped `prosemirror-lossless-markdown`; Changesets + release workflow added (needs `NPM_TOKEN` secret) | `packages/*/package.json` |
+| npm publish | `1.0.0` published 2026-12-05: `prosemirror-lossless-markdown` (unscoped) and `@lyonbot/markdown-cst`; old `@lyonbot/prosemirror-lossless-markdown` deprecated; Changesets + release workflow added (needs `NPM_TOKEN` secret) | `packages/*/package.json` |
 
 - Tests: `pnpm test` → 21255 passing; `pnpm typecheck` clean; playground and site have their own `typecheck`.
 - Decisions: `docs/adr/0001` (CST + source patching), `0002` (extensions), `0003` (constraints

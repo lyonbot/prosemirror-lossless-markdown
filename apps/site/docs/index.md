@@ -51,10 +51,6 @@ npm install prosemirror-lossless-markdown prosemirror-state prosemirror-view
 
 :::
 
-::: warning Early development
-The packages are not published to npm yet. Until then, use the workspace from [GitHub](https://github.com/lyonbot/prosemirror-lossless-markdown).
-:::
-
 ## Thirty seconds
 
 <<< @/../examples/getting-started.ts#create
