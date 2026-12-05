@@ -60,6 +60,23 @@ export function commentCards(state: EditorState, bound: Bound | null): CommentCa
     }))
 }
 
+/** Source span of a card as `Line #3:5-#5:12` (1-based line:column, end exclusive like the sidebar's `src`); `null` while the panes are not in sync. */
+function lineLabel({ source }: CommentCard): string | null {
+  if (!source) return null
+  const { start, end } = source
+  return `Line #${start.line}:${start.column}-#${end.line}:${end.column}`
+}
+
+/** Plain-text export: per comment a `Comment N (Line #a:c-#b:c)` header followed by its text, blank-line separated. */
+export function formatCommentsExport(cards: readonly CommentCard[]): string {
+  return cards
+    .map((card, i) => {
+      const where = card.anchor.orphaned ? 'orphaned' : (lineLabel(card) ?? 'Line unknown')
+      return `Comment ${i + 1} (${where})\n${card.anchor.data.text}`
+    })
+    .join('\n\n')
+}
+
 /** Source-pane highlights of `cards` (skipping orphans and cards without a source location). */
 export function commentMarks(cards: readonly CommentCard[], selected: string | null): CommentMark[] {
   return cards.flatMap(({ anchor, source }) =>

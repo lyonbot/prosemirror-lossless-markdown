@@ -4,7 +4,7 @@ aside: false
 
 # Comments and annotations
 
-People comment on a Markdown file while others keep editing it, in the WYSIWYG editor, in a text editor or through git. A comment must stay on the words it was made on, and it must be saved without changing the `.md` file.
+**Comments should <mark>anchor to source offsets</mark>, so they survive edits made in git or a text editor. A WYSIWYG editor then has to <mark>map every selection to the source and back</mark>.** This one does, so comments stay on their words, save to a JSON sidecar, and the `.md` stays clean.
 
 **Use it for:** review comments on docs-as-code, highlights in a notes app, AI suggestions anchored to a passage, or "assigned to" markers.
 
