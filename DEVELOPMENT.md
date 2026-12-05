@@ -52,7 +52,7 @@ pnpm --filter @lyonbot/site preview
 ## Releasing
 
 - Versioning and changelogs: [Changesets](.changeset/config.json). A user-visible change to `packages/*` ships with a changeset (`pnpm changeset`).
-- Publishing: [`.github/workflows/release.yml`](.github/workflows/release.yml) opens a "version packages" PR on `main`; merging it runs `pnpm release` (`pnpm build && pnpm publish -r && changeset tag`; changesets' own `publish` is avoided because it hides publish errors). Needs the `NPM_TOKEN` repo secret and "Allow GitHub Actions to create and approve pull requests".
+- Publishing: [`.github/workflows/release.yml`](.github/workflows/release.yml) opens a "version packages" PR on `main`; merging it runs `pnpm release` (`pnpm build && changeset publish`; skips versions already on npm, so it is safe to re-run). New packages can 404 on the registry for a few minutes after publish. Needs the `NPM_TOKEN` repo secret and "Allow GitHub Actions to create and approve pull requests".
 - Publish through pnpm only: it rewrites `workspace:*` and `publishConfig.exports`; `npm publish` would ship the TS-source `exports`.
 - `prosemirror-model` is a required peer of `packages/prosemirror`; `-state`, `-transform`, `-view` are optional peers (only `./editor`, `./components`, `./annotations` import them; the core entry never imports `-view`).
 
