@@ -1,4 +1,4 @@
-import type { CommentCard } from './comments.ts'
+import { type CommentCard, formatCommentsExport } from './comments.ts'
 
 /** Callbacks of {@link createCommentsPanel}. */
 export interface CommentsPanelHandlers {
@@ -39,11 +39,29 @@ export function createCommentsPanel(parent: HTMLElement, handlers: CommentsPanel
   input.placeholder = 'Comment on the selection…'
   const add = el('button', 'comment-add', 'Add comment')
   add.type = 'submit'
-  form.append(target, input, add)
+  const copy = el('button', 'comment-copy', 'Copy all')
+  copy.type = 'button'
+  copy.title = 'Copy every comment as plain text (Comment N (Line #a:c-#b:c) + text)'
+  const actions = el('div', 'comment-actions')
+  actions.append(copy, add)
+  form.append(target, input, actions)
   const list = el('ol', 'comment-list')
   parent.append(form, list)
 
   let canAdd = false
+  let current: readonly CommentCard[] = []
+  let copyTimer: ReturnType<typeof setTimeout> | undefined
+  copy.addEventListener('click', async () => {
+    let label = 'Copied'
+    try {
+      await navigator.clipboard.writeText(formatCommentsExport(current))
+    } catch {
+      label = 'Copy failed'
+    }
+    copy.textContent = label
+    clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => (copy.textContent = 'Copy all'), 1500)
+  })
   form.addEventListener('submit', (e) => {
     e.preventDefault()
     if (!canAdd) return
@@ -65,6 +83,8 @@ export function createCommentsPanel(parent: HTMLElement, handlers: CommentsPanel
   return {
     render({ cards, selected, target: what }) {
       canAdd = what !== null
+      current = cards
+      copy.disabled = !cards.length
       add.disabled = !canAdd
       target.textContent = what ? `On: ${what}` : 'Select text in either pane to comment on it.'
       const key = JSON.stringify([selected, cards.map((c) => [c.anchor, c.current, c.source])])

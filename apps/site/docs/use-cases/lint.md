@@ -4,7 +4,7 @@ aside: false
 
 # Lint diagnostics
 
-Some problems only exist in the Markdown text: lines that are too long, how a URL is written, a `TODO` left in a file that is checked in. Run the rules on the text that will be saved, then show the results where people write, in the editor.
+**Linters report source offsets, so a WYSIWYG editor has to <mark>map each result onto the words it covers</mark>.** This one does, and a quick fix is a minimal `edit`.
 
 **Use it for:** markdownlint-style rules, spell checking, link checking, style guides (Vale, textlint), or CI annotations shown while someone edits.
 

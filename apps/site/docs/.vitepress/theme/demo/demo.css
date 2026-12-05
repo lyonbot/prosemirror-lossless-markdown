@@ -9,6 +9,9 @@
   --md-ins-line: var(--vp-c-green-2);
   --md-changed-bg: color-mix(in srgb, var(--vp-c-brand-1) 22%, transparent);
   --md-changed-line: color-mix(in srgb, var(--vp-c-brand-1) 45%, transparent);
+  /* Ghost caret: the other pane's selection. Cyan stays distinct from the brand-violet change marks. */
+  --md-ghost: #0891b2;
+  --md-ghost-bg: color-mix(in srgb, var(--md-ghost) 22%, transparent);
   display: grid;
   gap: 12px;
   margin: 24px 0 8px;
@@ -379,4 +382,55 @@
   border-radius: 4px;
   background: var(--vp-c-default-soft);
   white-space: pre;
+}
+
+/* Ghost caret: the other pane's selection, drawn in each pane. Placed after the change
+   marks so the range tint layers over their background instead of being reset by it. */
+.dark .md-demo {
+  --md-ghost: #22d3ee;
+}
+.sp-ghost-range {
+  background-image: linear-gradient(var(--md-ghost-bg), var(--md-ghost-bg));
+}
+.sp-ghost-caret {
+  pointer-events: none;
+  display: inline-block;
+  width: 0;
+  height: 1.3em;
+  margin: 0 -1px;
+  border-left: 2px solid var(--md-ghost);
+  vertical-align: text-bottom;
+}
+.md-ghost-range {
+  background-color: var(--md-ghost-bg);
+}
+.md-ghost-caret {
+  display: inline-block;
+  width: 0;
+  height: 1.2em;
+  margin: 0 -1px;
+  border-left: 2px solid var(--md-ghost);
+  vertical-align: text-bottom;
+  pointer-events: none;
+}
+.md-ghost-gap {
+  position: relative;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+.md-ghost-gap::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 2.5ch;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--md-ghost);
+}
+.md-caret-pos {
+  font-family: var(--vp-font-family-mono);
+  color: var(--md-ghost);
 }

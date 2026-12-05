@@ -42,9 +42,14 @@ watch(
   },
 )
 
+/**
+ * Report user selections only. Writing `text` in place moves the selection and the
+ * browser fires `select` for that too; it happens while the textarea is unfocused
+ * (the user is editing elsewhere) and must not read as the user selecting here.
+ */
 function reportSelection(): void {
   const el = area.value
-  if (el) emit('select', { from: el.selectionStart, to: el.selectionEnd })
+  if (el && document.activeElement === el) emit('select', { from: el.selectionStart, to: el.selectionEnd })
 }
 
 /** Scroll so that `offset` is in view, about a third from the top. Lines wrap, so the highlight layer's line boxes give the height. */
@@ -69,8 +74,10 @@ function select(from: number, to: number, focus = true): void {
 }
 
 const selection = () => ({ from: area.value?.selectionStart ?? 0, to: area.value?.selectionEnd ?? 0 })
+/** The textarea's current text; it can run ahead of `text` while the user types. */
+const value = () => area.value?.value ?? props.text
 
-defineExpose({ select, reveal, selection })
+defineExpose({ select, reveal, selection, value })
 </script>
 
 <template>

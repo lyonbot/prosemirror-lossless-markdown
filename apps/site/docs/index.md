@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Lossless Markdown
   text: for ProseMirror
-  tagline: Unedited documents round-trip byte-identical. Edits touch only the bytes they change. Every position maps to source line and column.
+  tagline: A Markdown editor that <mark>never reformats</mark> what you didn't touch. <mark>Byte-identical</mark> round-trips, with an <u>accurate position map</u> between the editor and the source.
   image:
     src: /logo.svg
     alt: prosemirror-lossless-markdown
@@ -17,55 +17,18 @@ hero:
       link: /playground/
       target: _self
     - theme: alt
+      text: Use Cases
+      link: /use-cases/
+    - theme: alt
       text: GitHub
       link: https://github.com/lyonbot/prosemirror-lossless-markdown
-
-features:
-  - icon: 🎯
-    title: Byte-identical round trip
-    details: Load and save without edits and you get the same bytes back. Setext headings, * markers, entities, escapes, odd spacing and reference links all survive.
-    link: /guide/getting-started
-    linkText: How it works
-  - icon: ✂️
-    title: Patches, not reprints
-    details: Saving diffs the edited document against the one you loaded and rewrites only what changed. toMarkdown reports the exact edits, ready for a text buffer or a git diff.
-    link: /guide/concepts
-    linkText: Core concepts
-  - icon: ✅
-    title: Verified output
-    details: Every result is parsed again and compared with your document. A region that does not parse back is reprinted at a coarser level, and anything Markdown cannot express is flagged.
-    link: /guide/concepts#verification-and-escalation
-    linkText: Verification
-  - icon: 📍
-    title: Source positions
-    details: Map any document position to a source offset and back, then to line and column. Use it to sync carets with a code editor or to point at errors.
-    link: /guide/source-positions
-    linkText: Source maps
-  - icon: 🧩
-    title: Custom nodes in one line
-    details: Write components as custom elements (<x-badge tone="red">) and declare each in one call; Mermaid fences, cards, @mentions and badges become real ProseMirror nodes and marks. Untouched ones keep their bytes.
-    link: /guide/custom-nodes
-    linkText: Extending
-  - icon: 🐙
-    title: GFM included
-    details: Tables, task lists, strikethrough, autolink literals and footnotes. Ticking a checkbox changes one byte, and editing a cell leaves the other rows alone.
-    link: /guide/gfm
-    linkText: GFM guide
 ---
 
 <div class="home-section">
 
-## Try it
-
-<p class="lead">Edit the document on the right. The Markdown on the left follows and highlights the bytes <code>toMarkdown</code> rewrote. Everything else is the input, byte for byte. You can also type in the Markdown pane to load new text.</p>
-
-<ClientOnly>
-  <MiniDemo />
-</ClientOnly>
-
 ## Use cases
 
-<p class="lead">Every position maps to a source offset and back, so features built on the Markdown text work inside a WYSIWYG editor.</p>
+<p class="lead">Markdown tools speak source offsets; your users work in a WYSIWYG editor. Every position <mark>maps between the two</mark>, and stays valid because <mark>nothing is reformatted</mark>.</p>
 
 <div class="use-case-cards">
   <a class="use-case-card" href="./use-cases/annotations"><strong>💬 Comments</strong><span>Anchored through edits on both sides, saved as source offsets in a sidecar.</span></a>

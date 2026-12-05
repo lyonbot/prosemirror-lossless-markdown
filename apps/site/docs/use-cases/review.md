@@ -4,7 +4,7 @@ aside: false
 
 # Change review
 
-Before you save or commit, see what will actually change in the file. Because `toMarkdown` patches the loaded source, its `edits` against the bound you loaded are exactly that: nothing reformatted, nothing hidden.
+**Diffs are taken on the file text, so a WYSIWYG editor has to <mark>map each edit back onto the document</mark> to show it.** This one does, and since untouched bytes are never rewritten, the diff has no reformatting noise.
 
 **Use it for:** a "review changes" step before saving, suggestion mode, commit previews in a docs CMS, or checking an AI rewrite before you accept it.
 
