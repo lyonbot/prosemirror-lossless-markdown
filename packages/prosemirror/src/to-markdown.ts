@@ -43,8 +43,9 @@ export type ToMarkdownResult = {
    * The replacements turning `base.source` (`''` without a base) into
    * `markdown`, non-overlapping, offsets into the base source: empty when
    * nothing changed, one edit covering everything when the document was
-   * printed whole. Their extent is the honest measure of how local the
-   * output is.
+   * printed whole. Each patch edit is trimmed to the bytes that differ
+   * (an attribute change inside a tag is just the value). Their extent is
+   * the honest measure of how local the output is.
    */
   edits: readonly Edit[]
 }
@@ -110,7 +111,7 @@ function patch(doc: Node, base: Bound, ctx: PrintContext, config: Config): ToMar
       break
     }
     const escalation = [...result.dirty.values()].reduce<Escalation>((a, d) => (ORDER.indexOf(d.level) > ORDER.indexOf(a) ? d.level : a), result.edits.length ? 'inline' : 'none')
-    const res = finish(doc, markdown, ctx, escalation, result.edits)
+    const res = finish(doc, markdown, ctx, escalation, result.edits.map((e) => trimAffixes(e, base.source)))
     if (res.faithful) return res
     fallback = res
     const expressible = (i: number) => isolatedFaithful(doc.child(i), ctx)
@@ -229,6 +230,34 @@ function finish(doc: Node, markdown: string, ctx: PrintContext, escalation: Esca
   const faithful = semanticEq(parsed.doc, doc)
   const replaced = Array.isArray(edits) ? sortedEdits(edits) : [{ from: 0, to: typeof edits === 'string' ? edits.length : 0, text: markdown }]
   return { markdown, bound: faithful ? rebind(doc, parsed) : parsed, faithful, escalation, edits: replaced }
+}
+
+/**
+ * `edit` without the bytes its replacement text shares with the replaced
+ * source at either end, so an attribute change inside a tag or atom touches
+ * only that value. Never splits a surrogate pair or a CRLF.
+ */
+function trimAffixes(edit: Edit, source: string): Edit {
+  const old = source.slice(edit.from, edit.to)
+  const text = edit.text
+  if (!old || !text) return edit
+  const max = Math.min(old.length, text.length)
+  let p = 0
+  while (p < max && old.charCodeAt(p) === text.charCodeAt(p)) p++
+  while (p > 0 && splits(old, p)) p--
+  let s = 0
+  while (s < max - p && old.charCodeAt(old.length - 1 - s) === text.charCodeAt(text.length - 1 - s)) s++
+  while (s > 0 && (splits(old, old.length - s) || splits(text, text.length - s))) s--
+  if (p === 0 && s === 0) return edit
+  return { from: edit.from + p, to: edit.to - s, text: text.slice(p, text.length - s) }
+}
+
+/** Whether offset `i` falls inside a surrogate pair or a CRLF of `s`. */
+function splits(s: string, i: number): boolean {
+  if (i <= 0 || i >= s.length) return false
+  const a = s.charCodeAt(i - 1)
+  const b = s.charCodeAt(i)
+  return (a >= 0xd800 && a < 0xdc00 && b >= 0xdc00 && b < 0xe000) || (a === 13 && b === 10)
 }
 
 /** Edits in application order (by position, ties in creation order), empty ones dropped. */

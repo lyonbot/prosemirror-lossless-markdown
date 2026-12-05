@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createSourceMap, fromMarkdown } from '../src/index.ts'
+import { fromMarkdown } from '../src/index.ts'
+import { createSourceMap } from '../src/entries/source-map.ts'
 
 const map = (src: string) => createSourceMap(fromMarkdown(src))
 

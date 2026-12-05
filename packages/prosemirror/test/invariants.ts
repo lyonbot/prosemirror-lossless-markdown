@@ -2,7 +2,8 @@ import type { Nodes, Parent } from 'mdast'
 import { fromMarkdown as parseMdast } from 'mdast-util-from-markdown'
 import type { Node } from 'prosemirror-model'
 import { expect } from 'vitest'
-import { type BlockSource, type Bound, type Markdown, commonmarkMarkdown, createSourceMap } from '../src/index.ts'
+import { type Bound, type Markdown, commonmarkMarkdown } from '../src/index.ts'
+import { type BlockSource, createSourceMap } from '../src/entries/source-map.ts'
 
 /** Visit every block node with its source description and the document position of its content start. */
 export function eachBlock(node: Node, src: BlockSource, start: number, f: (node: Node, src: BlockSource, start: number) => void): void {

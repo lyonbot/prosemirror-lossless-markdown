@@ -1,45 +1,59 @@
-import { decodeNamedCharacterReference } from 'decode-named-character-reference'
 import type { Html } from 'mdast'
 import type { NodeSpec } from 'prosemirror-model'
 import type { BlockConverter, BlockPrinter, MarkdownExtension } from '../index.ts'
+import { HTML_ELEMENT_SPEC, type HtmlElementSpec, claimedInSchema, registerInTree } from './html-element.ts'
+import { htmlTagAttributes, htmlTagName } from './tag-attributes.ts'
+import { type TagMatch, isCustomElementName, tagMatcher, tagTemplate } from './tag-match.ts'
 
 /** Options of {@link htmlBlockNode}. */
 export interface HtmlBlockNodeOptions {
   /** Node type name, e.g. `custom_block`. */
   name: string
-  /** Tag name(s) whose opening tag starts the HTML block, matched case-insensitively. */
-  tag: string | readonly string[]
+  /** Elements whose opening tag starts the HTML block: a selector such as `'x-card'` or `'div.note'`, a list, or a predicate. */
+  match: TagMatch
   /** Spec fields merged over the default (e.g. `toDOM`, `parseDOM`, `group`). */
   spec?: Partial<NodeSpec>
 }
 
-/** Whether `html` starts with an opening tag `<tag` of one of `tags` (a whole tag name). */
-function startsWithTag(html: string, tags: readonly string[]): boolean {
-  const m = /^<([A-Za-z][A-Za-z0-9-]*)(?=[\s/>]|$)/.exec(html)
-  return m !== null && tags.includes(m[1]!.toLowerCase())
+/** Internal variants: declared attribute defaults (components), or the custom-element fallback. */
+export interface HtmlHelperRole {
+  role?: 'registered' | 'generic' | undefined
+  attrs?: Readonly<Record<string, string>>
 }
 
 /**
- * HTML blocks whose first tag is `<tag …>` become an atom block node of type
+ * HTML blocks whose first tag `match`es become an atom block node of type
  * `name` with one attr, `html`: the block's raw HTML as written (container
  * prefixes removed), the single source of truth. Printing an edited node
  * writes `html` back; untouched, the source stays byte-identical. Use
  * {@link htmlTagAttributes} to read the opening tag's attributes. Built on the
- * public extension API only. Inline elements: see {@link htmlInlineNode}.
+ * public extension API, plus a spec field ({@link HTML_ELEMENT_SPEC}) the
+ * custom-element fallback and `componentAttrs` read. Inline elements: see
+ * {@link htmlInlineNode}.
  */
 export function htmlBlockNode(options: HtmlBlockNodeOptions): MarkdownExtension {
+  return buildHtmlBlockNode(options)
+}
+
+export function buildHtmlBlockNode(options: HtmlBlockNodeOptions, internal: HtmlHelperRole = {}): MarkdownExtension {
   const { name } = options
-  const tags = (typeof options.tag === 'string' ? [options.tag] : options.tag).map((t) => t.toLowerCase())
+  const generic = internal.role === 'generic'
+  const matches = tagMatcher(options.match)
+  const { tag: fallback, open } = tagTemplate(options.match, 'div')
 
   const convert: BlockConverter = (node, ctx) => {
     const html = (node as Html).value
-    if (!startsWithTag(html, tags) || !node.position) return undefined
+    const tag = htmlTagName(html)
+    if (!tag || !node.position) return undefined
+    const attrs = htmlTagAttributes(html)
+    if (generic ? !isCustomElementName(tag) || !matches(tag, attrs) || claimedInSchema(ctx.schema, tag, attrs) : !matches(tag, attrs)) return undefined
     const from = node.position.start.offset ?? 0
     const to = node.position.end.offset ?? from
     return [{ node: ctx.schema.nodes[name]!.create({ html }), source: { from, to, contentFrom: from, contentTo: to, children: [], inline: null } }]
   }
 
   const print: BlockPrinter = (node, ctx, env) => ctx.printBlock(ctx.schema.nodes.html_block!.create({ value: node.attrs.html as string }), env)
+  const element: HtmlElementSpec = { kind: 'block', source: 'html', matches, ...(internal.attrs ? { attrs: internal.attrs } : {}), ...(generic ? { generic } : {}) }
 
   return {
     name: `htmlBlockNode:${name}`,
@@ -49,38 +63,16 @@ export function htmlBlockNode(options: HtmlBlockNodeOptions): MarkdownExtension 
         atom: true,
         selectable: true,
         draggable: true,
-        attrs: { html: { default: `<${tags[0] ?? 'div'}></${tags[0] ?? 'div'}>` } },
+        attrs: { html: { default: `${open}</${fallback}>` } },
         toDOM: (node) => ['div', { 'data-html-node': name, 'data-html': node.attrs.html as string }],
-        parseDOM: [{ tag: `div[data-html-node="${name}"]`, getAttrs: (dom) => ({ html: (dom as HTMLElement).getAttribute('data-html') ?? '' }) }],
+        parseDOM: [{ tag: `[data-html-node="${name}"]`, getAttrs: (dom) => ({ html: (dom as HTMLElement).getAttribute('data-html') ?? '' }) }],
         ...options.spec,
+        [HTML_ELEMENT_SPEC]: element,
       },
     },
+    // Lets the inline custom-element fallback skip the tag too.
+    ...(generic ? {} : { mdast: [{ transforms: [(tree) => registerInTree(tree, matches)] }] }),
     blocks: { html: convert },
     printers: { blocks: { [name]: print } },
   }
-}
-
-/**
- * Attributes of the opening tag `html` starts with, derived on demand: quoted,
- * unquoted and bare (empty value) attributes; character references in values
- * decoded. `{}` when `html` does not start with a tag. Later duplicates are
- * ignored, as in HTML.
- */
-export function htmlTagAttributes(html: string): Record<string, string> {
-  const open = /^<[A-Za-z][A-Za-z0-9-]*((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/.exec(html)
-  const out: Record<string, string> = {}
-  if (!open) return out
-  for (const m of open[1]!.matchAll(/([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
-    const key = m[1]!.toLowerCase()
-    if (!(key in out)) out[key] = decodeEntities(m[2] ?? m[3] ?? m[4] ?? '')
-  }
-  return out
-}
-
-function decodeEntities(value: string): string {
-  return value.replace(/&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{0,31});/g, (whole, body: string) => {
-    if (body[0] !== '#') return decodeNamedCharacterReference(body) || whole
-    const code = Number.parseInt(body.slice(body[1] === 'x' || body[1] === 'X' ? 2 : 1), body[1] === 'x' || body[1] === 'X' ? 16 : 10)
-    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole
-  })
 }

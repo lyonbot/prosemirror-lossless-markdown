@@ -1,0 +1,77 @@
+import { defineConfig } from 'vitepress'
+
+const repo = 'https://github.com/lyonbot/prosemirror-lossless-markdown'
+const base = '/prosemirror-lossless-markdown/'
+
+export default defineConfig({
+  title: 'prosemirror-lossless-markdown',
+  description: 'Lossless Markdown ⇄ ProseMirror: unedited documents round-trip byte-identical, edits touch only the bytes they change.',
+  base,
+  cleanUrls: true,
+  lastUpdated: false,
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }],
+    ['meta', { name: 'theme-color', content: '#7c3aed' }],
+  ],
+  // The playground is a separate Vite app copied into `playground/` at deploy time (.github/workflows/pages.yml).
+  ignoreDeadLinks: [/^\/playground/],
+  themeConfig: {
+    logo: '/logo.svg',
+    siteTitle: 'lossless-markdown',
+    nav: [
+      { text: 'Guide', link: '/guide/getting-started', activeMatch: '/guide/' },
+      { text: 'Use cases', link: '/use-cases/', activeMatch: '/use-cases/' },
+      { text: 'API', link: '/reference/api', activeMatch: '/reference/' },
+      { text: 'Playground', link: '/playground/', target: '_self' },
+    ],
+    sidebar: [
+      {
+        text: 'Introduction',
+        items: [
+          { text: 'Getting started', link: '/guide/getting-started' },
+          { text: 'Core concepts', link: '/guide/concepts' },
+        ],
+      },
+      {
+        text: 'Using it',
+        items: [
+          { text: 'Editor integration', link: '/guide/editor' },
+          { text: 'GitHub Flavored Markdown', link: '/guide/gfm' },
+          { text: 'Source positions', link: '/guide/source-positions' },
+          { text: 'Recipes', link: '/guide/recipes' },
+        ],
+      },
+      {
+        text: 'Use cases',
+        items: [
+          { text: 'Overview', link: '/use-cases/' },
+          { text: 'Comments and annotations', link: '/use-cases/annotations' },
+          { text: 'Lint diagnostics', link: '/use-cases/lint' },
+          { text: 'Outline', link: '/use-cases/outline' },
+          { text: 'Change review', link: '/use-cases/review' },
+        ],
+      },
+      {
+        text: 'Extending',
+        items: [
+          { text: 'Custom nodes', link: '/guide/custom-nodes' },
+          { text: 'Node views', link: '/guide/node-views' },
+          { text: 'Writing an extension', link: '/guide/extensions' },
+        ],
+      },
+      {
+        text: 'Reference',
+        items: [{ text: 'API overview', link: '/reference/api' }],
+      },
+    ],
+    socialLinks: [{ icon: 'github', link: repo }],
+    search: { provider: 'local' },
+    outline: { level: [2, 3] },
+    editLink: { pattern: `${repo}/edit/main/apps/site/docs/:path`, text: 'Edit this page on GitHub' },
+    footer: { message: 'Released under the MIT License.', copyright: 'Copyright © 2026 lyonbot' },
+  },
+  vite: {
+    // Workspace packages are consumed as TypeScript source; bundle them for SSR too.
+    ssr: { noExternal: ['@lyonbot/prosemirror-lossless-markdown', '@lyonbot/markdown-cst'] },
+  },
+})

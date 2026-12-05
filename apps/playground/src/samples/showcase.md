@@ -40,7 +40,9 @@ Inner text of the custom block.
 ## Custom inline
 
 Thanks <x-mention id="u1" name="ada" /> for the review; status is <x-badge tone="green">stable</x-badge>.
-Mentions are atoms (double-click edits their HTML); badge text is editable in place, and with the caret inside a badge a button edits its opening tag.
+Mentions are atoms and badge text is editable in place; with the caret in a badge (or a mention selected) a bar edits its attributes, and changing `tone` rewrites only that value in the source.
+At a badge edge, ArrowLeft / ArrowRight first switch the caret between inside and outside, and typing goes to that side.
+An empty badge <x-badge tone="yellow"></x-badge> is an empty chip: ArrowRight onto it (or click it) and type.
 
 **Bold around a <x-badge tone="yellow">beta</x-badge> badge**, and a paired mention <x-mention id="u2">grace</x-mention>.
 
@@ -50,8 +52,10 @@ Mentions are atoms (double-click edits their HTML); badge text is editable in pl
 |---------|-------|
 | inline atoms | <x-badge tone="green">done</x-badge> |
 
+Unregistered custom elements get a generic shape: press <x-kbd>Ctrl</x-kbd> + <x-kbd>K</x-kbd> (editable text), an icon <x-icon name="star" /> (atom), an empty <x-slot></x-slot> chip.
+
 Fallbacks stay raw HTML: an unmatched <x-badge>open tag, a <x-badge>mismatched</x-mention> pair
-and an unknown <x-unknown>tag</x-unknown>.
+and a standard <abbr title="HyperText Markup Language">HTML</abbr> tag.
 
 [repo]: https://example.com/repo "Example repository"
 [^1]: The footnote text.

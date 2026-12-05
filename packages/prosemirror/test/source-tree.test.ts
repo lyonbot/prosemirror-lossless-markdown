@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type BlockSource, fromMarkdown } from '../src/index.ts'
+import { fromMarkdown } from '../src/index.ts'
+import type { BlockSource } from '../src/entries/source-map.ts'
 
 const tree = (src: string): BlockSource => fromMarkdown(src).tree
 const only = (src: string): BlockSource => tree(src).children[0]!

@@ -61,10 +61,10 @@ describe('toMarkdown with base: inline edits', () => {
     expectEdit('[ab](u) c\n', (tr) => tr.addMark(1, 5, schema.marks.link!.create({ href: 'u' })), '[ab c](u)\n')
   })
 
-  it('changing only mark attrs rewrites only the delimiters', () => {
+  it('changing only mark attrs rewrites only the changed bytes of the delimiters', () => {
     const relink = (href: string) => (tr: Parameters<Parameters<typeof edit>[1]>[0]) => tr.addMark(posOf(tr.doc, 'ab'), posOf(tr.doc, 'ab') + 5, schema.marks.link!.create({ href }))
     const res = expectEdit('x [ab *c*d](u "t") y\n', relink('v'), 'x [ab *c*d](v) y\n')
-    expect(res.edits).toEqual([{ from: 10, to: 18, text: '](v)' }])
+    expect(res.edits).toEqual([{ from: 12, to: 17, text: 'v' }])
     expectEdit('x <http://a> y\n', (tr) => tr.addMark(3, 11, schema.marks.link!.create({ href: 'http://b', kind: 'autolink' })), 'x [http://a](http://b) y\n')
   })
 
@@ -189,9 +189,11 @@ describe('toMarkdown: the edits applied to the base source', () => {
     expect(res.edits).toEqual([{ from: 7, to: 7, text: 'x' }])
   })
 
-  it('a block reprinted whole is one edit covering its source, though the escalation is inline', () => {
+  it('a block reprinted whole is one edit, trimmed to the bytes that changed; the escalation is inline', () => {
     const res = expectEdit('a\n\n# b\n\nc\n', (tr) => tr.setNodeMarkup(3, undefined, { level: 2 }), 'a\n\n## b\n\nc\n')
-    expect(res.edits).toEqual([{ from: 3, to: 6, text: '## b' }])
+    expect(res.edits).toEqual([{ from: 4, to: 4, text: '#' }])
+    const swap = expectEdit('a\n\n# b\n\nc\n', (tr) => tr.replaceWith(3, 6, schema.nodes.paragraph!.create(null, schema.text('z'))), 'a\n\nz\n\nc\n')
+    expect(swap.edits).toEqual([{ from: 3, to: 6, text: 'z' }])
   })
 
   it('replaying the edits on the base source gives the output', () => {

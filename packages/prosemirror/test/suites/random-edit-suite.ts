@@ -4,7 +4,9 @@ import type { Node, NodeType, Schema } from 'prosemirror-model'
 import { EditorState, type Transaction } from 'prosemirror-state'
 import { canJoin, canSplit, findWrapping, liftTarget } from 'prosemirror-transform'
 import { afterAll, expect, it } from 'vitest'
-import { type BlockSource, type Bound, type Escalation, type Markdown, markdownConstraints } from '../../src/index.ts'
+import type { Bound, Escalation, Markdown } from '../../src/index.ts'
+import { markdownConstraints } from '../../src/entries/editor.ts'
+import type { BlockSource } from '../../src/entries/source-map.ts'
 import { checkBound } from '../edit-helpers.ts'
 
 /** `PATCH_FUZZ_RUNS=5000 pnpm vitest run packages/prosemirror/test/patch-fuzz.test.ts` for a deeper search. */

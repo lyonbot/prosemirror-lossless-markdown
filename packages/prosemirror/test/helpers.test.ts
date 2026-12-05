@@ -1,13 +1,15 @@
 import type { Node } from 'prosemirror-model'
 import { describe, expect, it } from 'vitest'
-import { type Escalation, type Markdown, codeBlockNode, createMarkdown, gfm, htmlBlockNode, htmlInlineNode, htmlTagAttributes } from '../src/index.ts'
+import { type Escalation, type Markdown, createMarkdown } from '../src/index.ts'
+import { gfm } from '../src/entries/gfm.ts'
+import { codeBlockNode, htmlBlockNode, htmlInlineNode, htmlTagAttributes } from '../src/entries/helpers.ts'
 import { checkBound, edit, posOf } from './edit-helpers.ts'
 import { checkMapping, checkSegments, checkTree } from './invariants.ts'
 
 const mermaid = codeBlockNode({ name: 'mermaid', lang: 'mermaid' })
 const plantuml = codeBlockNode({ name: 'plantuml', lang: ['plantuml', 'puml'] })
-const custom = htmlBlockNode({ name: 'custom_block', tag: 'some-custom-block' })
-const other = htmlBlockNode({ name: 'other_block', tag: ['x-other', 'y-other'] })
+const custom = htmlBlockNode({ name: 'custom_block', match: 'some-custom-block' })
+const other = htmlBlockNode({ name: 'other_block', match: ['x-other', 'y-other'] })
 const md = createMarkdown({ extensions: [mermaid, plantuml, custom, other] })
 
 /** Position of the first node of type `name`. */
@@ -135,8 +137,8 @@ describe('htmlBlockNode', () => {
 })
 
 describe('htmlInlineNode', () => {
-  const mention = htmlInlineNode({ name: 'mention', tag: 'x-mention' })
-  const badge = htmlInlineNode({ name: 'badge', tag: ['x-badge', 'y-badge'] })
+  const mention = htmlInlineNode({ name: 'mention', match: 'x-mention' })
+  const badge = htmlInlineNode({ name: 'badge', match: ['x-badge', 'y-badge'] })
   const im = createMarkdown({ extensions: [gfm(), mention, badge] })
 
   /** Inline content of the first text block as `[type, html | value | text]` pairs, with mark names for atoms. */
@@ -253,8 +255,7 @@ describe('htmlInlineNode', () => {
     const src = '> a <x-badge tone="green">stable</x-badge> b\n'
     expectEdit(im, src, setAttrs('badge', { html: '<x-badge tone="red">beta</x-badge>' }), '> a <x-badge tone="red">beta</x-badge> b\n')
     const res = expectEdit(im, 'x <x-mention id="1"/> y\n', setAttrs('mention', { html: '<x-mention id="2"/>' }), 'x <x-mention id="2"/> y\n')
-    expect(res.edits).toHaveLength(1)
-    expect(res.edits[0]!.text).toBe('<x-mention id="2"/>')
+    expect(res.edits).toEqual([{ from: 17, to: 18, text: '2' }])
     expectEdit(im, '| h |\n| - |\n| a <x-badge>b</x-badge> |\n', setAttrs('badge', { html: '<x-badge>c</x-badge>' }), '| h |\n| - |\n| a <x-badge>c</x-badge> |\n')
   })
 

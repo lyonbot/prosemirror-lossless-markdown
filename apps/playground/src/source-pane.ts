@@ -1,10 +1,11 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { markdown } from '@codemirror/lang-markdown'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { Annotation, EditorState, Facet, type Extension, StateEffect, StateField } from '@codemirror/state'
+import { Annotation, type ChangeSet, EditorState, Facet, type Extension, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, WidgetType, drawSelection, keymap, lineNumbers } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import { OffsetTable, type SourcePosition, splitLines } from './offsets.ts'
+import type { Edit } from '@lyonbot/prosemirror-lossless-markdown'
+import { OffsetTable, type SourcePosition, changesToEdits, splitLines } from './offsets.ts'
 import type { Range } from './range.ts'
 
 /** Marks transactions the app dispatched itself (loads, WYSIWYG write-back), as opposed to user edits. */
@@ -113,6 +114,32 @@ const flashField = StateField.define<{ decorations: DecorationSet; generation: n
   provide: (f) => EditorView.decorations.from(f, (v) => v.decorations),
 })
 
+/** A highlighted comment range. Offsets are source offsets at the {@link SourcePane} interface, CodeMirror offsets inside the field. */
+export interface CommentMark {
+  id: string
+  from: number
+  to: number
+  active: boolean
+}
+
+const setCommentMarks = StateEffect.define<CommentMark[]>()
+
+/** Comment highlights; replaced by {@link SourcePane.setComments}, mapped through edits in between so they follow typing. */
+const commentField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(value, tr) {
+    for (const e of tr.effects) {
+      if (!e.is(setCommentMarks)) continue
+      const ranges = e.value
+        .filter((m) => m.to > m.from)
+        .map((m) => Decoration.mark({ class: m.active ? 'comment-hl is-active' : 'comment-hl', attributes: { 'data-comment': m.id } }).range(m.from, m.to))
+      return Decoration.set(ranges, true)
+    }
+    return value.map(tr.changes)
+  },
+  provide: (f) => EditorView.decorations.from(f),
+})
+
 const highlight = HighlightStyle.define([
   { tag: tags.heading, fontWeight: 'bold' },
   { tag: tags.strong, fontWeight: 'bold' },
@@ -154,6 +181,16 @@ export interface SourcePane {
   selection(): Range
   /** Show a secondary caret/range (source offsets), or hide it with `null`. `reveal` scrolls it into view when off-screen. */
   setSecondary(range: Range | null, reveal?: boolean): void
+  /** Select a source range and scroll it into view, without taking focus. */
+  select(range: Range): void
+  /** Replace the comment highlights (source offsets). Until the next call they follow edits. */
+  setComments(marks: readonly CommentMark[]): void
+  /**
+   * The user's edits since the last call, {@link setSource} or {@link patchSource}, as {@link Edit}s in
+   * offsets of the source at that point; `[]` when there were none. Several edits in different places
+   * stay separate, unlike a text diff of the two versions.
+   */
+  takeEdits(): Edit[]
   hasFocus(): boolean
 }
 
@@ -171,7 +208,12 @@ export function createSourcePane({ parent, onUpdate }: SourcePaneOptions): Sourc
     terminatorField,
     secondaryField,
     flashField,
+    commentField,
     EditorView.updateListener.of((u) => {
+      if (u.docChanged) {
+        const fromApp = u.transactions.some((t) => t.annotation(external))
+        pending = fromApp ? null : { start: pending?.start ?? u.startState, changes: pending ? pending.changes.compose(u.changes) : u.changes }
+      }
       if (u.docChanged || u.selectionSet || u.focusChanged) {
         onUpdate({ docChanged: u.docChanged, fromUser: u.docChanged && !u.transactions.some((t) => t.annotation(external)) })
       }
@@ -182,6 +224,8 @@ export function createSourcePane({ parent, onUpdate }: SourcePaneOptions): Sourc
     return EditorState.create({ doc: lines.join('\n'), extensions: extensions(terminators) })
   }
 
+  /** User changes since the source last matched what the app knows (see {@link SourcePane.takeEdits}). */
+  let pending: { start: EditorState; changes: ChangeSet } | null = null
   const view = new EditorView({ state: stateFor(''), parent })
 
   const terminatorsOf = (state: EditorState): string[] => state.field(terminatorField)
@@ -205,6 +249,7 @@ export function createSourcePane({ parent, onUpdate }: SourcePaneOptions): Sourc
     getSource: () => sourceOf(view.state),
     setSource(next) {
       view.setState(stateFor(next))
+      pending = null
     },
     patchSource(changes) {
       if (!changes.length) return
@@ -230,6 +275,22 @@ export function createSourcePane({ parent, onUpdate }: SourcePaneOptions): Sourc
       view.dispatch({
         effects: [setSecondary.of(mapped), ...(mapped && reveal ? [EditorView.scrollIntoView(mapped.to, { y: 'nearest', yMargin: 24 })] : [])],
       })
+    },
+    select(range) {
+      const t = tableFor(view.state)
+      const anchor = t.toEditor(range.from)
+      const head = t.toEditor(range.to)
+      view.dispatch({ selection: { anchor, head }, effects: EditorView.scrollIntoView(anchor, { y: 'center' }) })
+    },
+    setComments(marks) {
+      const t = tableFor(view.state)
+      view.dispatch({ effects: setCommentMarks.of(marks.map((m) => ({ ...m, from: t.toEditor(m.from), to: t.toEditor(m.to) }))) })
+    },
+    takeEdits() {
+      if (!pending) return []
+      const { start, changes } = pending
+      pending = null
+      return changesToEdits(changes, new OffsetTable(start, terminatorsOf(start)), tableFor(view.state), sourceOf(view.state))
     },
     hasFocus: () => view.hasFocus,
   }

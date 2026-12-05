@@ -1,10 +1,13 @@
-import { codeBlockNode, createMarkdown, gfm, htmlBlockNode, htmlInlineMark, htmlInlineNode, type Markdown, markdownConstraints } from '@lyonbot/prosemirror-lossless-markdown'
+import { createMarkdown, type Markdown } from '@lyonbot/prosemirror-lossless-markdown'
+import { markBoundary, markdownConstraints } from '@lyonbot/prosemirror-lossless-markdown/editor'
+import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
+import { atomComponent, blockComponent, customElements, markComponent } from '@lyonbot/prosemirror-lossless-markdown/components'
+import { codeBlockNode } from '@lyonbot/prosemirror-lossless-markdown/helpers'
 import type { Plugin } from 'prosemirror-state'
 import type { NodeViewConstructor } from 'prosemirror-view'
 import { tableEditingPlugins } from './table-editing.ts'
+import { componentAttrEditor } from './views/component-attr-editor.ts'
 import { customBlockView } from './views/custom-block-view.ts'
-import { htmlInlineView } from './views/html-inline-view.ts'
-import { badgeMarkDOM, htmlMarkEditor } from './views/html-mark-editor.ts'
 import { mermaidView } from './views/mermaid-view.ts'
 import { taskItemView } from './views/task-item-view.ts'
 
@@ -24,19 +27,41 @@ export interface PlaygroundOptions {
   constraints: Plugin
 }
 
+/** `<x-badge tone="green">stable</x-badge>`: editable text, coloured by `tone`. */
+const badge = markComponent({
+  name: 'badge',
+  match: 'x-badge',
+  attrs: { tone: 'gray' },
+  render: ({ tone }) => ({ class: 'inline-badge-mark', 'data-tone': tone }),
+})
+
+/** `<x-mention name="ada" />` or `<x-mention id="u2">grace</x-mention>`: an atom chip. */
+const mention = atomComponent({
+  name: 'mention',
+  match: 'x-mention',
+  attrs: { name: '', id: '' },
+  render: ({ name, id }, { text }) => ['span', { class: 'inline-chip inline-mention' }, `@${name || text || id || '?'}`],
+})
+
+/** `<some-custom-block title="…">` HTML blocks: a card (node view `customBlockView`). */
+const customBlock = blockComponent({ name: 'custom_block', match: 'some-custom-block', attrs: { title: '', id: '' } })
+
 const markdown = createMarkdown({
   extensions: [
     gfm(),
     codeBlockNode({ name: 'mermaid', lang: 'mermaid' }),
-    htmlBlockNode({ name: 'custom_block', tag: 'some-custom-block' }),
-    htmlInlineNode({ name: 'mention', tag: 'x-mention' }),
-    htmlInlineMark({ name: 'badge', tag: 'x-badge', spec: { toDOM: badgeMarkDOM } }),
+    customBlock,
+    mention,
+    badge,
+    // Unregistered `<x-…>` elements: generic mark / empty chip / atom / block by shape.
+    customElements(),
   ],
 })
 
 export const playgroundOptions: PlaygroundOptions = {
   markdown,
-  nodeViews: { mermaid: mermaidView, custom_block: customBlockView, mention: htmlInlineView('mention'), list_item: taskItemView },
-  plugins: [...tableEditingPlugins(), htmlMarkEditor('badge')],
+  nodeViews: { mermaid: mermaidView, custom_block: customBlockView, list_item: taskItemView },
+  // Component marks get a caret side by default; links are listed explicitly.
+  plugins: [...tableEditingPlugins(), markBoundary({ marks: (t) => t.spec.markBoundary === true || t.name === 'link' }), componentAttrEditor()],
   constraints: markdownConstraints(markdown),
 }

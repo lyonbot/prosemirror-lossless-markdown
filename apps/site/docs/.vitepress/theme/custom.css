@@ -1,0 +1,88 @@
+:root {
+  --vp-c-brand-1: #7c3aed;
+  --vp-c-brand-2: #8b5cf6;
+  --vp-c-brand-3: #a78bfa;
+  --vp-c-brand-soft: rgba(124, 58, 237, 0.14);
+
+  /* White button text needs >= 4.5:1 in every state, so hover and active go darker, not lighter. */
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-active-text: #ffffff;
+  --vp-button-brand-bg: #7c3aed;
+  --vp-button-brand-hover-bg: #6d28d9;
+  --vp-button-brand-active-bg: #5b21b6;
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #7c3aed 10%, #06b6d4 90%);
+  --vp-home-hero-image-background-image: linear-gradient(-45deg, #8b5cf6 40%, #06b6d4 60%);
+  --vp-home-hero-image-filter: blur(56px);
+}
+
+.dark {
+  --vp-c-brand-1: #a78bfa;
+  --vp-c-brand-2: #8b5cf6;
+  --vp-c-brand-3: #7c3aed;
+  --vp-c-brand-soft: rgba(167, 139, 250, 0.16);
+
+  --vp-button-brand-bg: #7c3aed;
+  --vp-button-brand-hover-bg: #6d28d9;
+  --vp-button-brand-active-bg: #5b21b6;
+  --vp-home-hero-name-background: linear-gradient(120deg, #a78bfa 10%, #22d3ee 90%);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --vp-home-hero-image-filter: blur(72px);
+  }
+}
+
+/* Home page content below the hero and features. */
+.home-section {
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.home-section h2 {
+  margin: 56px 0 8px;
+  border-top: 0;
+  padding-top: 0;
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+.home-section .lead {
+  margin: 0 0 8px;
+  color: var(--vp-c-text-2);
+  font-size: 16px;
+}
+
+/* Home page: use-case cards. */
+.use-case-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 16px 0 8px;
+}
+.use-case-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--vp-c-bg-soft);
+  border-radius: 12px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  line-height: 1.5;
+  text-decoration: none !important;
+  transition: border-color 0.25s;
+}
+.use-case-card:hover {
+  border-color: var(--vp-c-brand-1);
+}
+.use-case-card strong {
+  color: var(--vp-c-text-1);
+  font-size: 15px;
+}
+.use-case-card span {
+  color: var(--vp-c-text-2);
+}

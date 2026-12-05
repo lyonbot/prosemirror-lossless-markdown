@@ -1,4 +1,5 @@
-import type { EditorState } from '@codemirror/state'
+import type { ChangeSet, EditorState } from '@codemirror/state'
+import type { Edit } from '@lyonbot/prosemirror-lossless-markdown'
 
 /** A 1-based line and column in the source string (UTF-16 units). */
 export interface SourcePosition {
@@ -74,4 +75,17 @@ export function splitLines(text: string): { lines: string[]; terminators: string
   lines.push(text.slice(last))
   terminators.push('')
   return { lines, terminators }
+}
+
+/**
+ * CodeMirror `changes` (from the state `before` maps to the state `after` maps) as
+ * {@link Edit}s in source offsets: offsets into the old source, text taken from
+ * `afterSource` so inserted line breaks keep their real terminators.
+ */
+export function changesToEdits(changes: ChangeSet, before: OffsetTable, after: OffsetTable, afterSource: string): Edit[] {
+  const edits: Edit[] = []
+  changes.iterChanges((fromA, toA, fromB, toB) => {
+    edits.push({ from: before.fromEditor(fromA), to: before.fromEditor(toA), text: afterSource.slice(after.fromEditor(fromB), after.fromEditor(toB)) })
+  })
+  return edits
 }

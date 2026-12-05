@@ -1,7 +1,9 @@
 import type { Node } from 'prosemirror-model'
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { describe, expect, it } from 'vitest'
-import { type Bound, type Markdown, type MarkdownConstraintsOptions, commonmarkMarkdown, createMarkdown, gfm, markdownConstraints, skipConstraintsMeta } from '../src/index.ts'
+import { type Bound, type Markdown, commonmarkMarkdown, createMarkdown } from '../src/index.ts'
+import { type MarkdownConstraintsOptions, markdownConstraints, skipConstraintsMeta } from '../src/entries/editor.ts'
+import { gfm } from '../src/entries/gfm.ts'
 import { posOf } from './edit-helpers.ts'
 
 /** An editor on `src` with the plugin; `caret` places the selection (default: document start). */

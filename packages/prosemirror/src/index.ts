@@ -1,3 +1,10 @@
+/**
+ * Core entry (`@lyonbot/prosemirror-lossless-markdown`): configuration, conversion,
+ * extension and printer types. Editor plugins, GFM, node helpers, source mapping
+ * and annotations live in subpath entries (`./gfm`, `./helpers`, `./editor`,
+ * `./source-map`, `./annotations`); see `src/entries/`. This entry does not
+ * depend on prosemirror-view.
+ */
 import type { Node } from 'prosemirror-model'
 import { createMarkdown } from './create-markdown.ts'
 import type { Bound } from './from-markdown.ts'
@@ -23,16 +30,8 @@ export type { InlineState } from './segments.ts'
 export type { Edit } from './patch-inline.ts'
 export { styleAttrs } from './schema.ts'
 export { semanticEq } from './semantic-eq.ts'
-export { type CodeBlockNodeOptions, codeBlockNode } from './helpers/code-block-node.ts'
-export { type HtmlBlockNodeOptions, htmlBlockNode, htmlTagAttributes } from './helpers/html-block-node.ts'
-export { type HtmlInlineNodeOptions, htmlInlineNode } from './helpers/html-inline-node.ts'
-export { type HtmlInlineMarkOptions, htmlInlineMark } from './helpers/html-inline-mark.ts'
-export { gfm, gfmAutolinkLiteral, gfmFootnote, gfmStrikethrough, gfmTable, gfmTaskListItem, htmlBreaks } from './gfm/index.ts'
 export type { Bound } from './from-markdown.ts'
-export { type MarkdownConstraintsOptions, markdownConstraints, skipConstraintsMeta } from './constraints.ts'
-export { type BoundCache, type BoundCacheOptions, createBoundCache } from './bound-cache.ts'
-export type { BlockSource, Diagnostic, InlineMap, InlineSegment, MarkSpan, SourceRange, UnitKind } from './source-tree.ts'
-export { type Bias, type SourceMap, createSourceMap } from './source-map.ts'
+export type { Diagnostic } from './source-tree.ts'
 export type { Escalation, ToMarkdownResult } from './to-markdown.ts'
 export { type BlockEnv, type BlockPrinter, type InlinePrinter, type MarkPrinter, MissingPrinterError, type PrintContext, type Printers } from './print-context.ts'
 
