@@ -61,6 +61,11 @@ describe('gfm', () => {
     expect(gfm.toggled.markdown).toContain('- [x] write docs')
   })
 
+  it('Enter after a ticked task item adds an unchecked one', () => {
+    expect(gfm.splitTask.markdown).toBe('- [x] ship\n- [ ] test\n')
+    expect(gfm.splitTask.faithful).toBe(true)
+  })
+
   it('a cell edit leaves the other rows alone', () => {
     expect(gfm.cellEdit.faithful).toBe(true)
     expect(gfm.cellEdit.markdown.split('\n')[2]).toBe('| Tables   | mostly done   |')

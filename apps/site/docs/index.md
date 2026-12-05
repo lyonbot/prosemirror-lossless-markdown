@@ -51,6 +51,8 @@ npm install prosemirror-lossless-markdown prosemirror-state prosemirror-view
 
 :::
 
+Using an AI coding agent? [Get the skill](./guide/ai-agents) that ships with the package.
+
 ## Thirty seconds
 
 <<< @/../examples/getting-started.ts#create

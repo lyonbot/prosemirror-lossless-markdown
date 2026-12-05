@@ -6,7 +6,7 @@
 import { createMarkdown } from 'prosemirror-lossless-markdown'
 import { markdownConstraints } from 'prosemirror-lossless-markdown/editor'
 import { gfm } from 'prosemirror-lossless-markdown/gfm'
-import { history } from 'prosemirror-history'
+import { history, undo } from 'prosemirror-history'
 import { EditorState, type Plugin, type Transaction } from 'prosemirror-state'
 import { describe, expect, it } from 'vitest'
 import { findText } from '../examples/find-text.ts'
@@ -43,6 +43,18 @@ function editor(source: string, plugins: Plugin[] = []) {
     },
   }
 }
+
+describe('markdown state', () => {
+  it('undoing a source reload gives back the old bytes', () => {
+    const source = 'Title\n=====\n\nA &mdash; B\n\n| a   | b |\n|-----|---|\n| 1   | 2 |\n'
+    const e = editor(source)
+    e.setSource('# Something else\n')
+    expect(e.source).toBe('# Something else\n')
+    undo(e.state, (tr) => e.dispatch(tr))
+    expect(e.source).toBe(source)
+    expect(markdownOf(e.state).result?.edits).toEqual([])
+  })
+})
 
 describe('use case: annotations', () => {
   const setup = () => {

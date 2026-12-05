@@ -12,8 +12,11 @@ The library has no editor of its own. Use any ProseMirror setup with `md.schema`
 What this does:
 
 - **Debounce.** `toMarkdown` re-parses its output to verify it, so serialise after a pause, not on every keystroke. The playground waits at least 200 ms, or three times the last serialisation time ([`main.ts`](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/apps/playground/src/main.ts)).
-- **Save only real changes.** Check `res.edits.length > 0`.
-- **Reload from outside.** `load()` parses the new text, resets the cache and swaps the document in a transaction flagged with `skipConstraintsMeta`.
+- **Save when the text changed.** Compare `res.markdown` with the last saved text. `res.edits` is `[]` whenever the document matches a remembered bound, including after undoing back to the loaded text, which still has to be written.
+- **List keys.** `baseKeymap` alone makes Enter add a paragraph inside a list item. `listKeymap` binds `prosemirror-schema-list` commands ([GFM → lists](./gfm#lists-enter-and-tab)).
+- **Not faithful.** The re-parse replaces the document on `blur` ([below](#when-the-result-is-not-faithful)).
+- **Open another file.** `load()` starts a fresh state, so undo cannot cross files, and only then clears the cache. To reload the *same* file undoably, see [Reloading edited source](#reloading-edited-source).
+- **Styles.** `prosemirror-view/style/prosemirror.css` sets `white-space: pre-wrap`, so spaces and breaks show as typed.
 
 ## Constraints
 
@@ -36,6 +39,16 @@ When you replace the document with a fresh parse (the user edited the Markdown e
 
 <<< @/../examples/editor-integration.ts#replace
 
+## Reloading edited source
+
+When the same file changed (on disk, in a source pane) and the user should be able to undo the reload, use `replaceFromSource(state, md, before, text)` from `…/editor` ([`source-reload.ts`](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/packages/prosemirror/src/source-reload.ts)). `before` is the bound of the current document (`cache.toMarkdown(state.doc).bound`). The transaction is undoable, keeps the selection at its place in the source and carries `skipConstraintsMeta` and `sourceReloadMeta`.
+
+| Change | Transaction | Cache |
+|---|---|---|
+| Same file, undoable | `replaceFromSource`; wrap in `closeHistory(tr)` (`prosemirror-history`) to keep it apart from the last typing | `cache.remember(bound)` only. **Do not `clear()`**: undoing would patch the old document against the new source and print it canonically (`&mdash;` becomes `—`). |
+| Same file, not undoable | `replaceWith` + `skipConstraintsMeta` + `addToHistory: false` (as `loadSource` above) | `clear()`, then `remember(next)` |
+| Another file | A fresh `EditorState` (`view.updateState`) | `clear()`, then `remember(next)` |
+
 ## Undo restores bytes
 
 Without a cache you would patch against the latest bound. After "select all, delete", that bound shares nothing with the original text, so undoing and saving would print the document canonically. The cache keeps recent bounds and picks the one that shares the most nodes with the current document:
@@ -46,7 +59,7 @@ Without a cache you would patch against the latest bound. After "select all, del
 
 - Returns a remembered source untouched when a bound's doc is `doc` itself or `eq` to it.
 - Otherwise patches against the bound sharing the most nodes by identity (ties go to the most recent).
-- Remembers faithful results automatically. Use `remember(bound)` after loading, and `clear()` when switching files.
+- Remembers faithful results automatically. Use `remember(bound)` after loading. `clear()` only when undo cannot return to the old document ([table above](#reloading-edited-source)).
 - Keeps 32 bounds by default (`createBoundCache(md, initial, { size })`).
 
 ::: warning edits and the cache
@@ -59,7 +72,7 @@ Without a cache you would patch against the latest bound. After "select all, del
 
 1. Still write `res.markdown`. It is the best effort and leaves the rest of the file intact.
 2. Show a notice.
-3. Once the editor loses focus, replace the document with `res.bound.doc` (what the Markdown parses back to). While the user is typing the state may be temporary, for example a hard break right before the next word.
+3. Once the editor loses focus, replace the document with `res.bound.doc` (what the Markdown parses back to) and `cache.remember(res.bound)`. While the user is typing the state may be temporary, for example a hard break right before the next word. The [mount example](#mounting-an-editorview) does this in a `blur` handler; the playground in `resetUnfaithfulDoc` ([`main.ts`](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/apps/playground/src/main.ts)).
 
 See [Recipes → detect unfaithful output](./recipes#detect-unfaithful-output).
 

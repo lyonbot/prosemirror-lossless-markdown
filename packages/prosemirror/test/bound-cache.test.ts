@@ -1,8 +1,9 @@
+import { history, undo } from 'prosemirror-history'
 import type { Node } from 'prosemirror-model'
 import { EditorState, type Transaction } from 'prosemirror-state'
 import { describe, expect, it } from 'vitest'
 import { type Bound, commonmarkMarkdown as md, schema } from '../src/index.ts'
-import { createBoundCache } from '../src/entries/editor.ts'
+import { createBoundCache, replaceFromSource } from '../src/entries/editor.ts'
 import { posOf } from './edit-helpers.ts'
 
 /** Apply `f` to a transaction on `doc` and return the edited document (unchanged subtrees shared by identity). */
@@ -130,5 +131,21 @@ describe('createBoundCache', () => {
     expect(res.markdown).toBe('©\n')
     expect(res.escalation).toBe('document')
     expect(cache.latest).toBe(res.bound)
+  })
+
+  it('undoing an undoable reload restores the old bytes when the old bounds are kept', () => {
+    const undone = (clear: boolean) => {
+      const cache = createBoundCache(md, md.fromMarkdown(SRC))
+      let state = EditorState.create({ doc: cache.latest!.doc, plugins: [history()] })
+      const { tr, bound } = replaceFromSource(state, md, cache.latest!, '# Other\n')
+      state = state.apply(tr)
+      if (clear) cache.clear()
+      cache.remember(bound)
+      undo(state, (t) => void (state = state.apply(t)))
+      return cache.toMarkdown(state.doc)
+    }
+    expect(undone(false)).toMatchObject({ markdown: SRC, escalation: 'none', edits: [] })
+    // Cleared: patched against the new source, so the old text is printed canonically.
+    expect(undone(true).markdown).not.toBe(SRC)
   })
 })

@@ -69,7 +69,8 @@
   },
   "files": [
     "dist/src",
-    "!dist/**/*.map"
+    "!dist/**/*.map",
+    "skills"
   ],
   "scripts": {
     "build": "tsc -p ."
@@ -129,8 +130,11 @@
   },
   "devDependencies": {
     "@lyonbot/markdown-corpus": "workspace:*",
+    "prosemirror-commands": "^1.7.2",
     "prosemirror-history": "^1.5.2",
+    "prosemirror-keymap": "^1.2.3",
     "prosemirror-model": "^1.25.13",
+    "prosemirror-schema-list": "^1.6.1",
     "prosemirror-state": "^1.4.4",
     "prosemirror-transform": "^1.12.7",
     "prosemirror-view": "^1.44.0"

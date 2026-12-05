@@ -83,6 +83,10 @@ Full list: [API overview](https://lyonbot.github.io/prosemirror-lossless-markdow
 - `prosemirror-markdown` treats Markdown as an export format: saving reprints the whole document in one canonical style, so even an unedited round trip rewrites blank-line counts, setext headings, `_` emphasis, hard-break form, entities, list markers, fence characters and reference links.
 - This package keeps a lossless syntax tree of the source and patches it, so only edited text changes. Rationale: [ADR 0001](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/docs/adr/0001-lossless-cst-and-source-patching.md).
 
+## AI coding agents
+
+The package ships an [Agent Skill](https://agentskills.io) at `skills/prosemirror-lossless-markdown/` (usage rules, entry points, editor wiring, custom nodes). pnpm ≥ 12.11 links it into `.claude/skills` and similar directories after `pnpm approve`; otherwise run `npx skills add ./node_modules/prosemirror-lossless-markdown/skills` or copy the folder. Details: [Use with AI agents](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/ai-agents).
+
 ## Learn more
 
 - [Guides](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/getting-started): editor integration, GFM, source positions, custom nodes, node views, recipes

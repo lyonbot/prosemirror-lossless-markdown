@@ -8,6 +8,8 @@
 pnpm add prosemirror-lossless-markdown prosemirror-state prosemirror-view
 ```
 
+Working with an AI coding agent? The package ships a skill for it: [Use with AI agents](./ai-agents).
+
 ### Entry points
 
 Import from the subpath that holds what you need. The core entry has no `prosemirror-view` dependency, so a server or CLI can convert Markdown with only the first row.
