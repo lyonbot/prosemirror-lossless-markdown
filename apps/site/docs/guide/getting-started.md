@@ -8,9 +8,6 @@
 pnpm add prosemirror-lossless-markdown prosemirror-state prosemirror-view
 ```
 
-::: warning Early development
-Not published to npm yet. Inside this monorepo, depend on it with `"workspace:*"`. The package ships TypeScript source; see [DEVELOPMENT.md](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/DEVELOPMENT.md).
-:::
 
 ### Entry points
 
