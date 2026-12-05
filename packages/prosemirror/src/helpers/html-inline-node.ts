@@ -20,7 +20,8 @@ export interface HtmlInlineNodeOptions {
  * of type `name` with one attr, `html`: the element's raw source as written,
  * the single source of truth. Printing an edited node writes `html` back;
  * untouched, the source stays byte-identical. Use {@link htmlTagAttributes} to
- * read the opening tag's attributes. Built on the public extension API only.
+ * read the opening tag's attributes. Built on the extension API plus two
+ * conversion internals of this package (`rangeOf`, `pushSegment`).
  *
  * Markdown parses a paired element as separate open tag, content and close
  * tag nodes; an mdast transform merges them when they are siblings (same
