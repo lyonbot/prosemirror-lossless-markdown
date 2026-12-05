@@ -1,12 +1,13 @@
-import { skipConstraintsMeta } from '@lyonbot/prosemirror-lossless-markdown'
+import { skipConstraintsMeta } from '@lyonbot/prosemirror-lossless-markdown/editor'
 import { baseKeymap, toggleMark } from 'prosemirror-commands'
 import { history, redo, undo } from 'prosemirror-history'
 import { inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules'
 import { keymap } from 'prosemirror-keymap'
 import type { Node, Schema } from 'prosemirror-model'
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list'
-import { type Command, EditorState, Plugin, PluginKey } from 'prosemirror-state'
+import { type Command, EditorState, Plugin, PluginKey, TextSelection } from 'prosemirror-state'
 import { Decoration, DecorationSet, EditorView, type NodeViewConstructor } from 'prosemirror-view'
+import { replaceDoc } from './doc-replace.ts'
 import { defaultNodeViews } from './node-views.ts'
 import { externalMeta } from './meta.ts'
 import type { Range } from './range.ts'
@@ -34,14 +35,18 @@ const secondaryPlugin = new Plugin<Range | null>({
       const size = state.doc.content.size
       const from = Math.min(range.from, size)
       const to = Math.min(range.to, size)
+      // Between blocks a widget becomes its own block; draw it as a zero-height horizontal bar so
+      // it never adds a line or shifts the layout the caret is pointing into.
+      const between = !state.doc.resolve(to).parent.inlineContent
       const caret = Decoration.widget(
         to,
         () => {
-          const el = document.createElement('span')
-          el.className = 'sec-caret'
+          const el = document.createElement(between ? 'div' : 'span')
+          el.className = between ? 'sec-caret-gap' : 'sec-caret'
+          el.setAttribute('aria-hidden', 'true')
           return el
         },
-        { key: 'secondary-caret', side: 1, ignoreSelection: true },
+        { key: between ? 'secondary-caret-gap' : 'secondary-caret', side: 1, ignoreSelection: true },
       )
       return DecorationSet.create(state.doc, from < to ? [Decoration.inline(from, to, { class: 'sec-range' }), caret] : [caret])
     },
@@ -95,13 +100,16 @@ export interface WysiwygPane {
   /**
    * Replace the document with `doc`, changing only the differing span so selection and scroll survive; not a user edit.
    * By default not undoable; with `undoable` the change joins the previous undo group, so one undo reverts it together with the edit it corrects.
+   * `meta` is set on the transaction (e.g. `sourceReloadMeta`, so anchors re-anchor through the source change).
    */
-  setDoc(doc: Node, options?: { undoable?: boolean }): void
+  setDoc(doc: Node, options?: { undoable?: boolean; meta?: Record<string, unknown> }): void
   selection(): Range
   /** Install, replace or (with `null`) remove the constraints plugin, keeping the document, selection, history and other plugin state. */
   setConstraints(plugin: Plugin | null): void
   /** Show a secondary caret/range, or hide it with `null`. `reveal` scrolls it into view when off-screen. */
   setSecondary(range: Range | null, reveal?: boolean): void
+  /** Select a document range and scroll it into view, without taking focus. */
+  select(range: Range): void
   hasFocus(): boolean
 }
 
@@ -152,31 +160,26 @@ export function createWysiwygPane({ parent, schema, doc, nodeViews = {}, plugins
   return {
     view,
     getDoc: () => view.state.doc,
-    setDoc(next, { undoable = false } = {}) {
+    setDoc(next, { undoable = false, meta = {} } = {}) {
       const old = view.state.doc
       if (old.eq(next)) return
       const tr = view.state.tr.setMeta(externalMeta, true).setMeta(skipConstraintsMeta, true)
       if (undoable) tr.setMeta('appendedTransaction', tr)
       else tr.setMeta('addToHistory', false)
-      const start = old.content.findDiffStart(next.content)
-      const end = old.content.findDiffEnd(next.content)
-      if (start != null && end) {
-        let { a: endA, b: endB } = end
-        const overlap = start - Math.min(endA, endB)
-        if (overlap > 0) {
-          endA += overlap
-          endB += overlap
-        }
-        tr.replace(start, endA, next.slice(start, endB))
-      }
-      if (!tr.doc.eq(next)) tr.replaceWith(0, tr.doc.content.size, next.content)
-      view.dispatch(tr)
+      for (const [key, value] of Object.entries(meta)) tr.setMeta(key, value)
+      view.dispatch(replaceDoc(tr, next))
     },
     setConstraints: (plugin) => view.updateState(view.state.reconfigure({ plugins: pluginList(plugin) })),
     selection: () => ({ from: view.state.selection.from, to: view.state.selection.to }),
     setSecondary(range, reveal = false) {
       view.dispatch(view.state.tr.setMeta(secondaryKey, range))
-      if (range && reveal) view.dom.querySelector('.sec-caret')?.scrollIntoView({ block: 'nearest' })
+      if (range && reveal) view.dom.querySelector('.sec-caret, .sec-caret-gap')?.scrollIntoView({ block: 'nearest' })
+    },
+    select(range) {
+      const { doc } = view.state
+      view.dispatch(view.state.tr.setSelection(TextSelection.between(doc.resolve(range.from), doc.resolve(range.to))))
+      // Selection without focus is not drawn by the browser, so reveal through the DOM instead of `scrollIntoView()`.
+      view.domAtPos(range.from).node.parentElement?.scrollIntoView({ block: 'center' })
     },
     hasFocus: () => view.hasFocus(),
   }

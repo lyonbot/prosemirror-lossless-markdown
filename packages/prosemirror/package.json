@@ -8,6 +8,30 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./gfm": {
+      "types": "./src/entries/gfm.ts",
+      "default": "./src/entries/gfm.ts"
+    },
+    "./helpers": {
+      "types": "./src/entries/helpers.ts",
+      "default": "./src/entries/helpers.ts"
+    },
+    "./components": {
+      "types": "./src/entries/components.ts",
+      "default": "./src/entries/components.ts"
+    },
+    "./editor": {
+      "types": "./src/entries/editor.ts",
+      "default": "./src/entries/editor.ts"
+    },
+    "./source-map": {
+      "types": "./src/entries/source-map.ts",
+      "default": "./src/entries/source-map.ts"
+    },
+    "./annotations": {
+      "types": "./src/entries/annotations.ts",
+      "default": "./src/entries/annotations.ts"
     }
   },
   "publishConfig": {
@@ -15,6 +39,30 @@
       ".": {
         "types": "./dist/src/index.d.ts",
         "default": "./dist/src/index.js"
+      },
+      "./gfm": {
+        "types": "./dist/src/entries/gfm.d.ts",
+        "default": "./dist/src/entries/gfm.js"
+      },
+      "./helpers": {
+        "types": "./dist/src/entries/helpers.d.ts",
+        "default": "./dist/src/entries/helpers.js"
+      },
+      "./components": {
+        "types": "./dist/src/entries/components.d.ts",
+        "default": "./dist/src/entries/components.js"
+      },
+      "./editor": {
+        "types": "./dist/src/entries/editor.d.ts",
+        "default": "./dist/src/entries/editor.js"
+      },
+      "./source-map": {
+        "types": "./dist/src/entries/source-map.d.ts",
+        "default": "./dist/src/entries/source-map.js"
+      },
+      "./annotations": {
+        "types": "./dist/src/entries/annotations.d.ts",
+        "default": "./dist/src/entries/annotations.js"
       }
     }
   },
@@ -44,9 +92,11 @@
     "micromark-util-normalize-identifier": "^2.0.1",
     "prosemirror-model": "^1.25.13",
     "prosemirror-state": "^1.4.4",
-    "prosemirror-transform": "^1.12.7"
+    "prosemirror-transform": "^1.12.7",
+    "prosemirror-view": "^1.44.0"
   },
   "devDependencies": {
-    "@lyonbot/markdown-corpus": "workspace:*"
+    "@lyonbot/markdown-corpus": "workspace:*",
+    "prosemirror-history": "^1.5.2"
   }
 }

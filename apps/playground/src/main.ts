@@ -1,5 +1,9 @@
-import { type Bound, type SourceMap, createBoundCache } from '@lyonbot/prosemirror-lossless-markdown'
-import { docToSource, sourceToDoc } from './caret-sync.ts'
+import type { Bound } from '@lyonbot/prosemirror-lossless-markdown'
+import { removeAnchor, selectAnchor, setAnchors } from '@lyonbot/prosemirror-lossless-markdown/annotations'
+import { type SourceReload, createBoundCache, sourceReloadMeta } from '@lyonbot/prosemirror-lossless-markdown/editor'
+import { type SourceMap, applyEdits, diffText, docRangeToSource, sourceRangeToDoc } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import { createCommentsPanel } from './comments-panel.ts'
+import { type CommentCard, addComment, commentCards, commentMarks, commentsKey, commentsPlugin, loadComments, saveComments } from './comments.ts'
 import { lineDiff, renderDiff } from './diff.ts'
 import { playgroundOptions } from './options.ts'
 import { defaultSampleName, samples } from './samples.ts'
@@ -63,7 +67,7 @@ const wysiwyg = createWysiwygPane({
   schema: markdown.schema,
   doc: bound.doc,
   nodeViews: playgroundOptions.nodeViews,
-  plugins: playgroundOptions.plugins,
+  plugins: [...playgroundOptions.plugins, commentsPlugin()],
   constraints,
   onUpdate({ docChanged, fromUser }) {
     if (wysiwyg.hasFocus()) driver = 'wysiwyg'
@@ -102,12 +106,15 @@ const cache = createBoundCache(markdown)
 /** Debug switch: when false every write-back goes straight through `toMarkdown`, bypassing the cache. */
 let useCache = true
 
-/** Adopt `next` as the shared bound: update the WYSIWYG doc and the round-trip indicator. */
-function adopt(next: Bound): void {
+/**
+ * Adopt `next` as the shared bound: update the WYSIWYG doc and the round-trip indicator.
+ * With `reload` (a source-pane edit), the doc replacement carries `sourceReloadMeta` so comments re-anchor through the text change.
+ */
+function adopt(next: Bound, reload?: SourceReload): void {
   bound = next
   cache.clear()
   cache.remember(next)
-  wysiwyg.setDoc(next.doc)
+  wysiwyg.setDoc(next.doc, reload ? { meta: { [sourceReloadMeta]: reload } } : {})
   scheduleRoundTrip()
 }
 
@@ -124,13 +131,19 @@ function scheduleRoundTrip(): void {
 function reloadFromSource(): void {
   reloadPending = false
   const text = source.getSource()
+  const typed = source.takeEdits()
   if (text === bound.source) return
   window.clearTimeout(wysiwygTimer)
   writePending = false
   lastSync = null
   lastEdits = null
   showBanner(null)
-  adopt(parse(text))
+  // The pane's own change list keeps separate edits apart (a text diff would merge them and swallow a comment between them).
+  const edits = applyEdits(bound.source, typed) === text ? typed : [diffText(bound.source, text)].filter((e) => e !== null)
+  // Anchor positions describe the WYSIWYG doc; mapping them through `bound` is only valid when the two agree.
+  const before = wysiwyg.getDoc().eq(bound.doc) ? bound : null
+  const next = parse(text)
+  adopt(next, before ? { before, after: next, edits } : undefined)
   refresh()
 }
 
@@ -204,6 +217,7 @@ function refresh(): void {
   }
   const sourceSel = source.selection()
   const pmSel = wysiwyg.selection()
+  refreshComments(inSync, sourceSel, pmSel)
 
   if (!inSync) {
     source.setSecondary(null)
@@ -213,13 +227,13 @@ function refresh(): void {
   } else {
     const map = mapFor(bound)
     if (driver === 'source') {
-      const mapped = sourceToDoc(map, sourceSel)
+      const mapped = sourceRangeToDoc(map, sourceSel)
       source.setSecondary(null)
       wysiwyg.setSecondary(mapped, true)
       status.source = { position: source.positionAt(sourceSel.to), offset: sourceSel.to, mapped: false }
       status.pm = { ...mapped, mapped: true }
     } else {
-      const mapped = docToSource(map, pmSel)
+      const mapped = docRangeToSource(map, pmSel)
       wysiwyg.setSecondary(null)
       source.setSecondary(mapped, true)
       status.source = { position: source.positionAt(mapped.to), offset: mapped.to, mapped: true }
@@ -228,6 +242,87 @@ function refresh(): void {
   }
   renderStatus($('status'), status)
 }
+
+// #region comments
+const COMMENTS_STORAGE_KEY = 'lossless-markdown-playground.comments'
+const commentsPanelEl = $('comments-panel')
+const commentsToggle = $('toggle-comments')
+const commentsPanel = createCommentsPanel($('comments'), {
+  onAdd(text) {
+    const range = commentTarget()
+    const tr = range && addComment(wysiwyg.view.state, range, text)
+    if (!tr) return
+    wysiwyg.view.dispatch(tr)
+    refresh()
+  },
+  onSelect(id) {
+    const card = lastCards.find((c) => c.anchor.id === id)
+    if (!card) return
+    wysiwyg.view.dispatch(selectAnchor(wysiwyg.view.state, id, commentsKey))
+    wysiwyg.select(card.anchor)
+    if (card.source) source.select(card.source)
+    refresh()
+  },
+  onDelete(id) {
+    wysiwyg.view.dispatch(removeAnchor(wysiwyg.view.state, id, commentsKey))
+    refresh()
+  },
+})
+let lastCards: CommentCard[] = []
+let commentsVisible = false
+/** The loaded sample; comments are saved per sample in `localStorage` and restored when it loads again. */
+let currentSample = ''
+let lastMarksKey = ''
+
+/** Document range a new comment would cover: the selection of the pane last edited or clicked, mapped when it is the source. */
+function commentTarget(): { from: number; to: number } | null {
+  if (driver === 'wysiwyg') {
+    const sel = wysiwyg.selection()
+    return sel.from < sel.to ? sel : null
+  }
+  if (reloadPending) {
+    window.clearTimeout(sourceTimer)
+    reloadFromSource()
+  }
+  const sel = source.selection()
+  if (sel.from >= sel.to || source.getSource() !== bound.source || !wysiwyg.getDoc().eq(bound.doc)) return null
+  const range = sourceRangeToDoc(mapFor(bound), sel)
+  return range.from < range.to ? range : null
+}
+
+function setCommentsVisible(on: boolean): void {
+  commentsVisible = on
+  commentsPanelEl.hidden = !on
+  $('panes').classList.toggle('with-comments', on)
+  $('app').classList.toggle('comments-off', !on)
+  commentsToggle.setAttribute('aria-expanded', String(on))
+  localStorage.setItem(COMMENTS_STORAGE_KEY, on ? '1' : '0')
+  lastMarksKey = ''
+  refresh()
+}
+commentsToggle.addEventListener('click', () => setCommentsVisible(!commentsVisible))
+
+/** Re-render the sidebar and the source-pane highlights. Source locations are only computed while both panes agree; otherwise the highlights keep following the edits. */
+function refreshComments(inSync: boolean, sourceSel: { from: number; to: number }, pmSel: { from: number; to: number }): void {
+  const visible = commentsVisible
+  const state = wysiwyg.view.state
+  const selected = commentsKey.getState(state)?.selected ?? null
+  lastCards = commentCards(state, inSync ? bound : null)
+  // Offsets are only meaningful while the document and `bound` agree.
+  if (inSync && currentSample) saveComments(localStorage, currentSample, state, bound)
+  if (visible) {
+    const sel = driver === 'source' ? sourceSel : pmSel
+    const where = driver === 'source' ? `source ${sel.from}–${sel.to}` : `document ${sel.from}–${sel.to}`
+    commentsPanel.render({ cards: lastCards, selected, target: sel.from < sel.to ? where : null })
+  }
+  if (!inSync && visible) return
+  const marks = visible ? commentMarks(lastCards, selected) : []
+  const key = JSON.stringify(marks)
+  if (key === lastMarksKey) return
+  lastMarksKey = key
+  source.setComments(marks)
+}
+// #endregion comments
 
 function loadSample(name: string): void {
   const sample = samples.find((s) => s.name === name)
@@ -238,10 +333,14 @@ function loadSample(name: string): void {
   writePending = false
   source.setSource(sample.text)
   baseline = sample.text
+  currentSample = ''
+  wysiwyg.view.dispatch(setAnchors(wysiwyg.view.state, [], commentsKey))
   lastSync = null
   lastEdits = null
   showBanner(null)
   adopt(parse(sample.text))
+  wysiwyg.view.dispatch(setAnchors(wysiwyg.view.state, loadComments(localStorage, sample.name, bound), commentsKey))
+  currentSample = sample.name
   renderDiffNow()
   refresh()
 }
@@ -290,5 +389,6 @@ $('reset-baseline').addEventListener('click', () => {
 })
 
 loadSample(samples.some((s) => s.name === defaultSampleName) ? defaultSampleName : (samples[0]?.name ?? ''))
+setCommentsVisible(localStorage.getItem(COMMENTS_STORAGE_KEY) === '1')
 
 if (import.meta.env.DEV) Object.assign(window, { playground: { source, wysiwyg, get bound() { return bound }, setUseCache: (on: boolean) => void (useCache = on), cache } })

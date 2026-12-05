@@ -1,12 +1,14 @@
 import type { Node } from 'prosemirror-model'
 import type { Transaction } from 'prosemirror-state'
 import { describe, expect, it } from 'vitest'
-import { type Escalation, createMarkdown, gfm, htmlInlineMark, htmlInlineNode, htmlTagAttributes } from '../src/index.ts'
+import { type Escalation, createMarkdown } from '../src/index.ts'
+import { gfm } from '../src/entries/gfm.ts'
+import { htmlInlineMark, htmlInlineNode, htmlTagAttributes } from '../src/entries/helpers.ts'
 import { checkBound, edit, posOf } from './edit-helpers.ts'
 import { checkMapping, checkSegments, checkTree } from './invariants.ts'
 
-const badge = htmlInlineMark({ name: 'badge', tag: ['x-badge', 'y-badge'] })
-const mention = htmlInlineNode({ name: 'mention', tag: 'x-mention' })
+const badge = htmlInlineMark({ name: 'badge', match: ['x-badge', 'y-badge'] })
+const mention = htmlInlineNode({ name: 'mention', match: 'x-mention' })
 const md = createMarkdown({ extensions: [gfm(), mention, badge] })
 
 /** Inline content of the first text block as `[type, text | html | value, ...mark descriptions]`; badge marks show their `open`. */
@@ -108,10 +110,9 @@ describe('htmlInlineMark', () => {
     expect(cell.child(1).marks.map((m) => m.type.name)).toEqual(['badge'])
   })
 
-  it('unmatched, mismatched, empty, nested-same, split-tag and unknown elements stay html_inline', () => {
+  it('unmatched, mismatched, nested-same, split-tag and unknown elements stay html_inline', () => {
     expect(inline('a <x-badge>b').map((n) => n[0])).toEqual(['text', 'html_inline', 'text'])
     expect(inline('a <x-badge>b</y-badge>').map((n) => n[0])).toEqual(['text', 'html_inline', 'text', 'html_inline'])
-    expect(inline('a <x-badge></x-badge>').map((n) => n[0])).toEqual(['text', 'html_inline', 'html_inline'])
     expect(inline('**a <x-badge>b** c</x-badge>').map((n) => n[0])).toEqual(['text', 'html_inline', 'text', 'text', 'html_inline'])
     expect(inline('<x-badge\ntone="a">b</x-badge>').map((n) => n[0])).toEqual(['html_inline', 'text', 'html_inline'])
     expect(inline('<x-badge>a <x-badge>b</x-badge> c</x-badge>')).toEqual([
@@ -122,6 +123,52 @@ describe('htmlInlineMark', () => {
       ['text', ' c', 'badge<x-badge>'],
     ])
     expect(inline('a <x-other>b</x-other> <x-badge/>').map((n) => n[0])).toEqual(['text', 'html_inline', 'text', 'html_inline', 'text', 'html_inline'])
+  })
+
+  it('an empty pair becomes the empty node, with the mark attrs and outer marks', () => {
+    const b = md.fromMarkdown('a **<X-Badge tone="x"></x-badge >** c\n')
+    checkTree(b)
+    checkSegments(b)
+    checkMapping(b)
+    const node = b.doc.firstChild!.child(1)
+    expect(node.type.name).toBe('badge_empty')
+    expect(node.type.spec.emptyMark).toBe('badge')
+    expect(node.attrs).toEqual({ open: '<X-Badge tone="x">', close: '</x-badge >' })
+    expect(node.marks.map((m) => m.type.name)).toEqual(['strong'])
+    const s = md.schema
+    const fresh = s.node('doc', null, [s.node('paragraph', null, [s.text('a '), s.nodes.badge_empty!.create({ open: '<y-badge tone="x">' })])])
+    expect(md.toMarkdown(fresh).markdown).toBe('a <y-badge tone="x"></y-badge>\n')
+  })
+
+  it('with empty: false, empty pairs stay html_inline', () => {
+    const md2 = createMarkdown({ extensions: [htmlInlineMark({ name: 'badge', match: 'x-badge', empty: false })] })
+    expect(md2.schema.nodes.badge_empty).toBeUndefined()
+    const types: string[] = []
+    md2.fromMarkdown('a <x-badge></x-badge>').doc.firstChild!.forEach((n) => types.push(n.type.name))
+    expect(types).toEqual(['text', 'html_inline', 'html_inline'])
+  })
+
+  it('an empty <span class="badge"></span> round-trips and typing into it is one insertion', () => {
+    const md2 = createMarkdown({ extensions: [gfm(), htmlInlineMark({ name: 'badge', match: 'span' })] })
+    const src = 'a <span class="badge"></span> b\n'
+    const b = md2.fromMarkdown(src)
+    expect(md2.toMarkdown(md2.schema.nodeFromJSON(b.doc.toJSON()), b).markdown).toBe(src)
+    expect(md2.toMarkdown(md2.schema.nodeFromJSON(b.doc.toJSON())).markdown).toBe(src)
+    const { doc, res } = edit(
+      b,
+      (tr) => {
+        const node = tr.doc.firstChild!.child(1)
+        tr.replaceWith(3, 4, md2.schema.text('x', [md2.schema.marks.badge!.create(node.attrs)]))
+      },
+      md2,
+    )
+    expect(res.markdown).toBe('a <span class="badge">x</span> b\n')
+    expect(res.edits).toEqual([{ from: 22, to: 22, text: 'x' }])
+    checkBound(res, doc, { md: md2 })
+    // And back: the marked text replaced by the empty node is one deletion.
+    const { res: back } = edit(res.bound, (tr) => tr.replaceWith(3, 4, md2.schema.nodes.badge_empty!.create(tr.doc.firstChild!.child(1).marks[0]!.attrs)), md2)
+    expect(back.markdown).toBe(src)
+    expect(back.edits).toEqual([{ from: 22, to: 23, text: '' }])
   })
 
   it('coexists with htmlInlineNode for another tag', () => {
@@ -178,7 +225,7 @@ describe('htmlInlineMark', () => {
   it('changing open rewrites only the opening tag', () => {
     const src = '> a <x-badge tone="green">stable **x**</x-badge> b\n'
     const res = expectEdit(src, setOpen('<x-badge tone="red">'), '> a <x-badge tone="red">stable **x**</x-badge> b\n')
-    expect(res.edits).toEqual([{ from: 4, to: 26, text: '<x-badge tone="red">' }])
+    expect(res.edits).toEqual([{ from: 19, to: 24, text: 'red' }])
     expectEdit('<X-Badge>a</x-BADGE >\n', setOpen('<X-Badge b>'), '<X-Badge b>a</x-BADGE >\n')
     expectEdit('| h |\n| - |\n| <x-badge>b</x-badge> |\n', setOpen('<x-badge c>'), '| h |\n| - |\n| <x-badge c>b</x-badge> |\n')
   })

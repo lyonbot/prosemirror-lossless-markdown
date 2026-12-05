@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type MarkdownExtension, MissingPrinterError, codeBlockNode, createMarkdown } from '../src/index.ts'
+import { type MarkdownExtension, MissingPrinterError, createMarkdown } from '../src/index.ts'
+import { codeBlockNode } from '../src/entries/helpers.ts'
 
 const types = (md: ReturnType<typeof createMarkdown>, src: string) => {
   const out: string[] = []

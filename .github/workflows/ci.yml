@@ -18,20 +18,59 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm --filter @lyonbot/playground typecheck
+      - run: pnpm --filter @lyonbot/site typecheck
       - run: pnpm build
       - name: Verify publishConfig dist ESM exports
         run: |
           node --input-type=module -e "
             import assert from 'node:assert/strict';
+            import fs from 'node:fs';
             import { parse, print } from './packages/cst/dist/src/index.js';
-            import { createMarkdown, gfm } from './packages/prosemirror/dist/src/index.js';
+            const pkg = JSON.parse(fs.readFileSync('./packages/prosemirror/package.json', 'utf8'));
+            const dist = (sub) => './packages/prosemirror/' + pkg.publishConfig.exports[sub].default;
+            for (const [sub, entry] of Object.entries(pkg.publishConfig.exports)) {
+              assert.ok(fs.existsSync('./packages/prosemirror/' + entry.types), sub + ' types');
+              assert.ok(Object.keys(await import(dist(sub))).length > 0, sub + ' exports');
+            }
+            const { createMarkdown } = await import(dist('.'));
+            const { gfm } = await import(dist('./gfm'));
+            const { codeBlockNode, setTagAttributes } = await import(dist('./helpers'));
+            const { markComponent, customElements, setComponentAttrs } = await import(dist('./components'));
+            const { markdownConstraints, markBoundary } = await import(dist('./editor'));
+            const { createSourceMap, docRangeToSource, diffText } = await import(dist('./source-map'));
+            const { anchorsPlugin, serializeAnchors, restoreAnchors } = await import(dist('./annotations'));
             const src = '# Title\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n- [x] done\n';
             assert.equal(print(parse(src)), src);
-            const md = createMarkdown({ extensions: [gfm()] });
+            const md = createMarkdown({ extensions: [gfm(), codeBlockNode({ name: 'mermaid', lang: 'mermaid' })] });
             const bound = md.fromMarkdown(src);
             const res = md.toMarkdown(bound.doc, bound);
             assert.equal(res.faithful, true);
             assert.equal(res.markdown, src);
+            assert.ok(markdownConstraints(md) && markBoundary() && anchorsPlugin());
+            const cmd = createMarkdown({ extensions: [markComponent({ name: 'badge', match: 'x-badge', attrs: { tone: 'gray' } }), customElements()] });
+            const csrc = 'a <x-badge tone="green">b</x-badge> <x-kbd>K</x-kbd>\n';
+            const cbound = cmd.fromMarkdown(csrc);
+            assert.equal(cmd.toMarkdown(cbound.doc, cbound).markdown, csrc);
+            assert.deepEqual(cbound.doc.firstChild.child(1).marks.map((m) => m.type.name), ['badge']);
+            assert.equal(typeof setComponentAttrs({ tone: 'red' }), 'function');
+            assert.equal(setTagAttributes('<x-a b="1">', { b: '2' }), '<x-a b="2">');
+            const range = docRangeToSource(createSourceMap(bound), { from: 1, to: 6 });
+            assert.equal(src.slice(range.from, range.to), 'Title');
+            assert.deepEqual(diffText('ab', 'aXb'), { from: 1, to: 1, text: 'X' });
+            const stored = serializeAnchors([{ id: 'a', from: 1, to: 6, orphaned: false, data: null }], bound);
+            assert.equal(restoreAnchors(stored, bound)[0].status, 'exact');
+            const deps = (file, seen = new Set()) => {
+              if (seen.has(file)) return seen;
+              seen.add(file);
+              for (const [, spec] of fs.readFileSync(file, 'utf8').matchAll(/from '([^']+)'/g)) {
+                if (spec.startsWith('.')) deps(new URL(spec, 'file://' + fs.realpathSync(file)).pathname, seen);
+                else seen.add(spec);
+              }
+              return seen;
+            };
+            assert.ok(!deps(dist('.')).has('prosemirror-view'), 'the core entry must not import prosemirror-view');
+            for (const sub of ['./helpers', './components']) assert.ok(!deps(dist(sub)).has('prosemirror-view'), sub + ' must not import prosemirror-view');
           "
       - run: pnpm test
       - run: pnpm --filter @lyonbot/playground build
+      - run: pnpm --filter @lyonbot/site build

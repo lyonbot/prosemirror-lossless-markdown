@@ -70,7 +70,7 @@ export function resolveConfig(list: Extensions): Config {
     schema: new Schema({ nodes, marks }),
     extensions,
     micromark: extensions.flatMap((e) => e.micromark ?? []),
-    mdast: extensions.flatMap((e) => e.mdast ?? []),
+    mdast: runLastToEnd(extensions.flatMap((e) => e.mdast ?? [])),
     blockConverters: chains((e) => e.blocks),
     inlineConverters: chains((e) => e.inlines),
     printers: composePrinters(
@@ -81,6 +81,18 @@ export function resolveConfig(list: Extensions): Config {
     patching,
     textEscapes: extensions.flatMap((e) => e.textEscapes ?? []),
   }
+}
+
+/**
+ * Marks an mdast extension whose transforms must see every other extension's
+ * result (the custom-element fallback merges only pairs no registered helper
+ * claimed). Internal: such extensions run after all others, in list order.
+ */
+export const RUN_LAST: unique symbol = Symbol('runLast')
+
+function runLastToEnd(list: MdastExtension[]): MdastExtension[] {
+  const last = (e: MdastExtension) => (e as { [RUN_LAST]?: boolean })[RUN_LAST] === true
+  return [...list.filter((e) => !last(e)), ...list.filter(last)]
 }
 
 /** One printer per type that asks the chain in order until one does not decline. */

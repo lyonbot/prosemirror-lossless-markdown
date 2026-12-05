@@ -1,6 +1,7 @@
 import type { Mark, Node } from 'prosemirror-model'
 import { describe, expect, it } from 'vitest'
-import { type Escalation, createMarkdown, fromMarkdown, gfm, toMarkdown } from '../src/index.ts'
+import { type Escalation, createMarkdown, fromMarkdown, toMarkdown } from '../src/index.ts'
+import { gfm } from '../src/entries/gfm.ts'
 import { checkBound, edit, posOf } from './edit-helpers.ts'
 import { checkMapping, checkSegments, checkTree } from './invariants.ts'
 

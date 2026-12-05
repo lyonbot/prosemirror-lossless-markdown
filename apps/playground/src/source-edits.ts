@@ -1,4 +1,5 @@
 import type { Edit } from '@lyonbot/prosemirror-lossless-markdown'
+import { applyEdits, diffText } from '@lyonbot/prosemirror-lossless-markdown/source-map'
 import type { SourceChange } from './source-pane.ts'
 
 /** What a write-back did to the source pane, as shown in the status bar. */
@@ -12,37 +13,6 @@ export interface EditSummary {
   viaDiff: boolean
 }
 
-/** Apply non-overlapping `edits` (offsets into `source`) to `source`. */
-export function applyEdits(source: string, edits: readonly Edit[]): string {
-  let out = ''
-  let at = 0
-  for (const e of [...edits].sort((a, b) => a.from - b.from)) {
-    out += source.slice(at, e.from) + e.text
-    at = e.to
-  }
-  return out + source.slice(at)
-}
-
-/** Smallest single replacement turning `a` into `b`, never splitting a CRLF pair. */
-export function minimalChange(a: string, b: string): SourceChange | null {
-  if (a === b) return null
-  let start = 0
-  const max = Math.min(a.length, b.length)
-  while (start < max && a[start] === b[start]) start++
-  if (start > 0 && a[start - 1] === '\r' && (a[start] === '\n' || b[start] === '\n')) start--
-  let endA = a.length
-  let endB = b.length
-  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
-    endA--
-    endB--
-  }
-  if (endA < a.length && a[endA] === '\n' && a[endA - 1] === '\r') {
-    endA++
-    endB++
-  }
-  return { from: start, to: endA, insert: b.slice(start, endB) }
-}
-
 /**
  * The pane changes turning `current` into `next`. The serialiser's `edits` are used when they
  * apply to `current` and reproduce `next` (they were computed against the base it chose, which is
@@ -50,7 +20,7 @@ export function minimalChange(a: string, b: string): SourceChange | null {
  */
 export function changesFor(current: string, next: string, edits: readonly Edit[]): { changes: SourceChange[]; summary: EditSummary } {
   const usable = edits.length > 0 && edits.every((e) => e.to <= current.length) && applyEdits(current, edits) === next
-  const changes: SourceChange[] = usable ? edits.map((e) => ({ from: e.from, to: e.to, insert: e.text })) : [minimalChange(current, next)].filter((c) => c !== null)
+  const changes: SourceChange[] = usable ? edits.map((e) => ({ from: e.from, to: e.to, insert: e.text })) : [diffText(current, next)].filter((e) => e !== null).map((e) => ({ from: e.from, to: e.to, insert: e.text }))
   const viaDiff = !usable && changes.length > 0
   return {
     changes,

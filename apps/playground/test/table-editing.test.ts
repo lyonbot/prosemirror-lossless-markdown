@@ -1,4 +1,4 @@
-import { skipConstraintsMeta } from '@lyonbot/prosemirror-lossless-markdown'
+import { skipConstraintsMeta } from '@lyonbot/prosemirror-lossless-markdown/editor'
 import { EditorState, TextSelection } from 'prosemirror-state'
 import { addColumnAfter, addRowAfter, deleteRow } from 'prosemirror-tables'
 import type { Command } from 'prosemirror-state'

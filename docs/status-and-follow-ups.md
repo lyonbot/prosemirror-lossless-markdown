@@ -12,9 +12,14 @@ session. Architecture and reasons live in the ADRs; file-level index lives in `D
 | Document → Markdown by patching the source | done | `packages/prosemirror/src/to-markdown.ts`, `patch.ts`, `patch-inline.ts` |
 | Extension mechanism | done | `packages/prosemirror/src/extension.ts`, `create-markdown.ts` |
 | GFM (tables, task items, strikethrough, autolink literals, footnotes) | done | `packages/prosemirror/src/gfm/index.ts` |
-| Node / mark helpers (`codeBlockNode`, `htmlBlockNode`, `htmlInlineNode`, `htmlInlineMark`) | done | `packages/prosemirror/src/helpers/` |
+| Node / mark helpers (`codeBlockNode`, `htmlBlockNode`, `htmlInlineNode`, `htmlInlineMark`; `match` selectors) | done | `packages/prosemirror/src/helpers/` |
+| Custom-element components (`markComponent` / `atomComponent` / `blockComponent`, `setComponentAttrs` minimal edits, `customElements()` fallback; ADR 0005) | done, playground attribute bar browser-checked in Chrome only | `packages/prosemirror/src/components/`, `apps/playground/src/views/component-attr-editor.ts` |
 | Editor constraints plugin, bound cache | done | `packages/prosemirror/src/constraints.ts`, `bound-cache.ts` |
-| Playground | done | `apps/playground/src/main.ts`, options in `src/options.ts` |
+| Mark-edge caret side (`markBoundary`) and empty `htmlInlineMark` elements (`${name}_empty`) | done, browser-checked in Chrome only | `packages/prosemirror/src/mark-boundary.ts`, `helpers/html-inline-mark.ts` |
+| Subpath entry points (`.`, `./gfm`, `./helpers`, `./components`, `./editor`, `./source-map`, `./annotations`; ADR 0004) | done; dist smoke-tested in CI | `packages/prosemirror/package.json`, `src/entries/` |
+| Annotations (`anchorsPlugin`, sidecar save / restore) and source-edit helpers (`diffText`, `mapOffset`, range conversion, `replaceFromSource`) | done, promoted from the site example | `packages/prosemirror/src/annotations/`, `source-edits.ts`, `source-range.ts`, `source-reload.ts` |
+| Playground | done (comment sidebar on `./annotations`, comments saved per sample in `localStorage`) | `apps/playground/src/main.ts`, options in `src/options.ts`, comments `src/comments.ts` |
+| Documentation site (VitePress, tested examples, live demo) | done, not yet deployed | `apps/site/docs/index.md`, examples `apps/site/examples/` |
 | Release tooling, CI, npm publish | **not started** | — |
 
 - Tests: `pnpm test` → 17066 passing; `pnpm typecheck` clean; playground has its own `typecheck`.
@@ -112,7 +117,17 @@ subagent's report, not independently reproduced.
   `Bound` is tied to object identity, so a doc rebuilt from JSON needs `toMarkdown(doc)` without a
   base (canonical print) or a base chosen by `createBoundCache` (`eq` match). Not tested with Yjs.
 - No ProseMirror plugin that owns the `Bound` in editor state; hosts wire `createBoundCache`
-  themselves (see `apps/playground/src/main.ts`).
+  themselves (see `apps/playground/src/main.ts`). The site's `markdownSource` example
+  (`apps/site/examples/use-cases/markdown-state.ts`) does it but serialises on every transaction,
+  so it was not promoted to `./editor`; a debounced version would be the candidate.
+- Canonical print (no base) of a CRLF document with a multi-line HTML block is unfaithful: the
+  `html_block` value keeps `\r\n` but printing writes `\n` (e.g. `'<div>\r\nb\r\n'`). Pre-existing;
+  the `custom-elements.md` fixture uses a one-line block component to stay out of it.
+- Components: a `customElements()` pair nested in another fallback mark stays raw; components have
+  no insert helper (create marks with the type's default `open`, which satisfies the selector; a
+  predicate `match` falls back to `<span>` / `<div>`).
+- `prosemirror-view` is a regular dependency although only `./editor` and `./annotations` use it;
+  making it an optional peer dependency is a publish-time decision.
 
 ### Release and repo hygiene
 - Add changesets, CI (test + typecheck + playground typecheck), and a build check of the

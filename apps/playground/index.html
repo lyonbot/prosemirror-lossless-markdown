@@ -15,11 +15,13 @@
         <label title="Mark soft line breaks of the source with a faint ↵; when off they read as a plain space"><input id="show-breaks" type="checkbox" /> Show soft breaks</label>
         <button id="reset-baseline" type="button" title="Use the current source as the diff baseline">Reset diff baseline</button>
         <button id="toggle-diff" type="button" aria-expanded="false">Diff</button>
+        <button id="toggle-comments" type="button" aria-expanded="false" title="Comments anchored to both panes (./annotations)">Comments</button>
       </header>
       <div id="banner" hidden></div>
       <main id="panes">
         <section class="pane"><h2>Markdown source</h2><div id="source" class="pane-body"></div></section>
         <section class="pane"><h2>WYSIWYG</h2><div id="table-tools" class="pane-tools"></div><div id="wysiwyg" class="pane-body"></div></section>
+        <aside id="comments-panel" class="pane" hidden><h2>Comments</h2><div id="comments" class="pane-body"></div></aside>
       </main>
       <section id="diff-panel" hidden><h2>Source diff (loaded vs current)</h2><div id="diff"></div></section>
       <footer id="status"></footer>

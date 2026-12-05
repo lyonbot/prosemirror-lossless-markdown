@@ -147,7 +147,7 @@ export function patchTextblock(old: Node, src: BlockSource, next: Node, env: Tex
   for (;;) {
     const placed = hunks.map((h) => place(root, old, next, h, env.source))
     const clash = placed.findIndex((p, i) => i > 0 && placed[i - 1]!.hi >= p.lo)
-    if (clash < 0) return placed.map((p) => ({ from: p.S, to: p.E, text: render(next, p.newFrom, p.newTo, p.x, src, p.S, p.E, env, isCode) }))
+    if (clash < 0) return placed.map((p) => trimEdit({ from: p.S, to: p.E, text: render(next, p.newFrom, p.newTo, p.x, src, p.S, p.E, env, isCode) }, env.source))
     const a = hunks[clash - 1]!
     const b = hunks[clash]!
     const la = placed[clash - 1]!
@@ -156,6 +156,23 @@ export function patchTextblock(old: Node, src: BlockSource, next: Node, env: Tex
     const merged: Hunk = { a0: la.lo, a1: lb.hi, b0: la.lo + (a.b0 - a.a0), b1: lb.hi + (b.b1 - b.a1) }
     hunks = [...hunks.slice(0, clash - 1), merged, ...hunks.slice(clash + 1)]
   }
+}
+
+/**
+ * `edit` as a bare insertion or deletion when that is all it does: a
+ * placement covers whole items (an atom, a span's delimiters), so turning an
+ * empty element `<b></b>` into `<b>x</b>` would otherwise rewrite both tags.
+ * Replacements that change bytes on both sides are kept whole.
+ */
+function trimEdit(edit: Edit, source: string): Edit {
+  const { from, to, text } = edit
+  const old = source.slice(from, to)
+  if (old === text) return edit
+  const [long, short] = text.length > old.length ? [text, old] : [old, text]
+  let i = 0
+  while (i < short.length && long[i] === short[i]) i++
+  if (!long.endsWith(short.slice(i))) return edit
+  return text.length > old.length ? { from: from + i, to: from + i, text: text.slice(i, i + text.length - old.length) } : { from: from + i, to: from + i + old.length - text.length, text: '' }
 }
 
 /**

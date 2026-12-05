@@ -20,9 +20,9 @@ pnpm --filter @lyonbot/playground test   # vitest, apps/playground/test (also pa
 pnpm --filter @lyonbot/playground build  # emit apps/playground/dist/
 ```
 
-Samples: `showcase.md` (default; `apps/playground/src/samples/showcase.md`), `packages/corpus/fixtures`, plus generated CRLF, mixed-EOL and ~100k-character `large.md` variants (`apps/playground/src/samples.ts`). WYSIWYG → source write-back goes through a `createBoundCache` (`apps/playground/src/main.ts`; undo restores exact source bytes) and `apps/playground/src/sync.ts`; the library's `edits` become the source pane changes (`apps/playground/src/source-edits.ts`, text-diff fallback when they do not apply to the pane's source) and the written ranges flash for ~1 s (`apps/playground/src/source-pane.ts`). The status bar shows the last `fromMarkdown` / `toMarkdown` timings and `edits <count> · <removed>→<inserted> chars`. The toolbar checkbox "Constraints" (default on) installs / removes `markdownConstraints` live (`setConstraints` in `apps/playground/src/wysiwyg-pane.ts`); doc replacement from the source pane carries `skipConstraintsMeta`. In dev, `window.playground.setUseCache(false)` bypasses the cache. If port 5173 is taken: `pnpm --filter @lyonbot/playground dev --port <n> --bypass-lock`.
+Samples: `showcase.md` (default; `apps/playground/src/samples/showcase.md`), `packages/corpus/fixtures`, plus generated CRLF, mixed-EOL and ~100k-character `large.md` variants (`apps/playground/src/samples.ts`). WYSIWYG → source write-back goes through a `createBoundCache` (`apps/playground/src/main.ts`; undo restores exact source bytes) and `apps/playground/src/sync.ts`; the library's `edits` become the source pane changes (`apps/playground/src/source-edits.ts`, text-diff fallback when they do not apply to the pane's source) and the written ranges flash for ~1 s (`apps/playground/src/source-pane.ts`). The status bar shows the last `fromMarkdown` / `toMarkdown` timings and `edits <count> · <removed>→<inserted> chars`. The toolbar checkbox "Constraints" (default on) installs / removes `markdownConstraints` live (`setConstraints` in `apps/playground/src/wysiwyg-pane.ts`); doc replacement from the source pane carries `skipConstraintsMeta`. Source → WYSIWYG reloads carry `sourceReloadMeta` with the pane's own change list (`takeEdits` in `apps/playground/src/source-pane.ts`, converted by `changesToEdits` in `apps/playground/src/offsets.ts`), so anchors re-anchor through separate edits instead of one merged text diff. In dev, `window.playground.setUseCache(false)` bypasses the cache. If port 5173 is taken: `pnpm --filter @lyonbot/playground dev --port <n> --bypass-lock`.
 
-The one `Markdown` instance (GFM, a `mermaid` code-block node, a `custom_block` HTML node, a `mention` inline HTML node, a `badge` inline HTML mark) is built in `apps/playground/src/options.ts`, together with the node views and plugins registered for it:
+The one `Markdown` instance (GFM, a `mermaid` code-block node, components `custom_block` / `mention` / `badge`, and the `customElements()` fallback) is built in `apps/playground/src/options.ts`, together with the node views and plugins registered for it:
 
 | Feature | Where |
 |---|---|
@@ -30,16 +30,33 @@ The one `Markdown` instance (GFM, a `mermaid` code-block node, a `custom_block` 
 | Task list checkbox | `apps/playground/src/views/task-item-view.ts` |
 | Mermaid diagram view | `apps/playground/src/views/mermaid-view.ts`, `apps/playground/src/mermaid-render.ts` |
 | Custom block card | `apps/playground/src/views/custom-block-view.ts` |
-| Inline HTML chip (`mention`; double-click edits the raw HTML) | `apps/playground/src/views/html-inline-view.ts` |
-| Inline HTML mark (`badge`: `toDOM` with tone, caret-inside popover editing the opening tag) | `apps/playground/src/views/html-mark-editor.ts` |
+| Components `badge` (`markComponent`, `render` by `tone`), `mention` (`atomComponent`), `custom_block` (`blockComponent`); generic `<x-…>` fallback styles (`.md-custom-element`) | `apps/playground/src/options.ts`, `apps/playground/src/style.css` |
+| Attribute bar for the component at the selection (declared + written attrs, add / remove; `setComponentAttrs`, works on empty chips, atoms and fallback elements) | `apps/playground/src/views/component-attr-editor.ts` |
+| Caret side at component / link edges and empty chips (`markBoundary`, links listed explicitly; caret and empty-chip styles) | `apps/playground/src/options.ts`, `apps/playground/src/style.css` |
 | Shared attribute editor (textarea) | `apps/playground/src/atom-editor.ts` |
+| Comment sidebar (toolbar "Comments", remembered in `localStorage`; comments saved per sample with `serializeAnchors` and restored with `restoreAnchors` on load, `saveComments` / `loadComments`): `./annotations` anchors highlighted in both panes, cards with doc range and source L:C, orphan state, click to select in both panes; tests `apps/playground/test/comments.test.ts` | logic `apps/playground/src/comments.ts`, sidebar `apps/playground/src/comments-panel.ts`, wiring `#region comments` in `apps/playground/src/main.ts`, CodeMirror highlights `commentField` in `apps/playground/src/source-pane.ts` |
+
+## Documentation site
+
+```sh
+pnpm --filter @lyonbot/site dev        # VitePress dev server (the /playground/ link 404s here)
+pnpm --filter @lyonbot/site typecheck  # examples, test, theme TS (not .vue files)
+pnpm --filter @lyonbot/site build      # emit apps/site/docs/.vitepress/dist/
+pnpm --filter @lyonbot/site preview
+```
+
+- Pages: `apps/site/docs/` (config `docs/.vitepress/config.ts`, base `/prosemirror-lossless-markdown/`); theme and live demos in `docs/.vitepress/theme/` (Vue components `theme/components/`, DOM glue `theme/demo/`; shared two-pane editor `theme/demo/editor.ts`).
+- Guide code is imported from `apps/site/examples/*.ts` with `<<< @/../examples/<file>.ts#<region>`; `apps/site/test/examples.test.ts` runs them and asserts what the guides claim (part of the root `pnpm test`). Use-case pages (`docs/use-cases/`) embed `examples/use-cases/*.ts`, asserted by `test/use-cases.test.ts`; they build on the library's `./annotations`, `./source-map` and `./editor` entries (tested in `packages/prosemirror/test`). Change an example → update the test and the prose together.
+- Deployment (`.github/workflows/pages.yml`): site at the Pages root, `apps/playground/dist` copied to `playground/`.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `packages/cst` | micromark events → lossless tree (`src/parse.ts`), printing (`src/print.ts`), tree helpers (`src/traverse.ts`), offset ↔ line/column (`src/line-index.ts`) |
-| `packages/prosemirror` | ProseMirror binding |
+| `packages/prosemirror` | ProseMirror binding; `package.json` `exports` (workspace: TS source) and `publishConfig.exports` (dist) list one entry per subpath ([ADR 0004](docs/adr/0004-subpath-exports.md)) |
+| `packages/prosemirror/src/index.ts` | core entry `.`: configuration, conversion, extension and printer types; must not import `prosemirror-view` (checked by the dist smoke step in `.github/workflows/ci.yml`) |
+| `packages/prosemirror/src/entries/` | subpath entries: `gfm.ts`, `helpers.ts`, `components.ts`, `editor.ts`, `source-map.ts`, `annotations.ts` (re-exports only) |
 | `packages/prosemirror/src/create-markdown.ts` | `createMarkdown`: extensions → configured `schema` / `fromMarkdown` / `toMarkdown` |
 | `packages/prosemirror/src/extension.ts` | `MarkdownExtension` and converter / patching / escape types; precedence rules |
 | `packages/prosemirror/src/config.ts` | extension resolution: schema assembly, converter and printer chains, patching table |
@@ -54,8 +71,13 @@ The one `Markdown` instance (GFM, a `mermaid` code-block node, a `custom_block` 
 | `packages/prosemirror/src/segments.ts` | inline segment building and source/decoded-text alignment |
 | `packages/prosemirror/src/char-ref.ts` | character reference decoding (micromark-compatible) |
 | `packages/prosemirror/src/source-map.ts` | `createSourceMap`: doc position ⇄ source offset |
+| `packages/prosemirror/src/source-range.ts` | `docRangeToSource` / `sourceRangeToDoc` (tight range mapping), `sourceLocator` (line:column) |
+| `packages/prosemirror/src/source-edits.ts` | `diffText`, `applyEdits`, `mapOffset` / `mapSourceRange`: source offsets through `Edit`s with `StepMap` rules |
+| `packages/prosemirror/src/source-reload.ts` | `replaceFromSource` and `sourceReloadMeta`: replace the doc with a parse of edited source so position-keeping plugins can map through the text change |
+| `packages/prosemirror/src/annotations/` | `anchorsPlugin` and anchor transactions (`anchors.ts`); `serializeAnchors` / `restoreAnchors` sidecar format (`persist.ts`) |
 | `packages/prosemirror/src/to-markdown.ts` | serialise with a configuration: patch or print, verify by re-parsing, escalation ladder (innermost bad container first) |
 | `packages/prosemirror/src/constraints.ts` | `markdownConstraints`: editor plugin normalising edge whitespace, list tightness, unwritable breaks, header-less tables |
+| `packages/prosemirror/src/mark-boundary.ts` | `markBoundary`: editor plugin giving the caret an inside / outside side at mark edges (default: marks with spec `markBoundary: true`; stored marks, fake-caret widget); keeps and enters empty-form nodes (`emptyMark` spec); spec field names in `mark-boundary-spec.ts` (no view import) |
 | `packages/prosemirror/src/bound-cache.ts` | `createBoundCache`: recent bounds; exact-match reuse and best-base choice for undo |
 | `packages/prosemirror/src/patch.ts` | block-level diff (identity alignment, groups, separators, container prefixes) → source edits |
 | `packages/prosemirror/src/patch-inline.ts` | text block diff (hunks, mark-span placement; mark-attrs-only changes rewrite just the delimiters) → source edits |
@@ -65,13 +87,15 @@ The one `Markdown` instance (GFM, a `mermaid` code-block node, a `custom_block` 
 | `packages/prosemirror/src/print-block.ts` | default block / inline-atom / mark printers, sibling separators, local re-parse check |
 | `packages/prosemirror/src/print-inline.ts` | inline printing: mark nesting, emphasis flanking, context-sensitive escaping |
 | `packages/prosemirror/src/syntax.ts` | CommonMark syntax predicates and formatters (destinations, titles, columns, line endings) |
-| `packages/prosemirror/src/helpers/` | `codeBlockNode`, `htmlBlockNode`: atom nodes built on the public extension API only; `htmlInlineNode` (`html-inline-node.ts`): inline atom; `htmlInlineMark` (`html-inline-mark.ts`): paired element as a mark over editable content (both inline helpers also use conversion internals); both merge paired tags with the mdast transform in `html-inline-pairs.ts` |
+| `packages/prosemirror/src/helpers/` | `codeBlockNode`, `htmlBlockNode`: atom nodes; `htmlInlineNode` (`html-inline-node.ts`): inline atom; `htmlInlineMark` (`html-inline-mark.ts`): paired element as a mark over editable content, empty pair as a `${name}_empty` atom (both inline helpers also use conversion internals); both merge paired tags with the mdast transform in `html-inline-pairs.ts`; `match` selectors (`tag-match.ts`), tag attribute read / minimal write (`tag-attributes.ts`), the `htmlElement` spec field and claim registries the fallback consults (`html-element.ts`) |
+| `packages/prosemirror/src/components/` | [ADR 0005](docs/adr/0005-custom-element-components.md): `markComponent` / `atomComponent` / `blockComponent` and `componentAttrs` (`components.ts`), `componentAt` / `setComponentAttrs` (`commands.ts`), `customElements` fallback (`custom-elements.ts`); tests `test/components.test.ts`, `test/tag-utils.test.ts` |
 | `packages/prosemirror/src/gfm/index.ts` | `gfm()` and per-feature GFM extensions |
 | `packages/prosemirror/src/gfm/table*.ts` | GFM tables: schema (`table.ts`), conversion (`table-convert.ts`), cell printing and escaping (`table-print.ts`), row / cell patching (`table-patch.ts`) |
 | `packages/prosemirror/src/gfm/html-break.ts` | inline `<br>` as `hard_break` (style hint keeps the spelling) |
 | `packages/prosemirror/test/suites/` | property suites parameterised by a configured instance; `*.test.ts` run them for CommonMark and GFM with per-instance skip-lists |
 | `packages/prosemirror/test/split-join.test.ts` | property: splitting a corpus paragraph inside a word and joining it back restores the source |
-| `apps/playground` | private Vite app: CodeMirror source pane ⇄ ProseMirror pane with caret sync, diff view; entry `src/main.ts`, serialiser adapter `src/sync.ts`, the configured `Markdown` instance, node views and plugins in `src/options.ts` |
+| `apps/playground` | private Vite app: CodeMirror source pane ⇄ ProseMirror pane with caret sync, diff view, comment sidebar, component attribute bar; entry `src/main.ts`, serialiser adapter `src/sync.ts`, the configured `Markdown` instance, node views and plugins in `src/options.ts` |
+| `apps/site` | private VitePress documentation site: guides `docs/guide/`, use cases `docs/use-cases/` (code `examples/use-cases/`), API overview `docs/reference/api.md`, tested examples `examples/`, live demos `docs/.vitepress/theme/` |
 | `packages/corpus` | private: CommonMark spec examples and fixtures (`fixtures/*.md`) shared by tests |
 | `docs/adr` | architecture decision records, append-only |
 

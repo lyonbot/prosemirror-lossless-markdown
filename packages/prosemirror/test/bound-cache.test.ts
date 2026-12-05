@@ -1,7 +1,8 @@
 import type { Node } from 'prosemirror-model'
 import { EditorState, type Transaction } from 'prosemirror-state'
 import { describe, expect, it } from 'vitest'
-import { type Bound, commonmarkMarkdown as md, createBoundCache, schema } from '../src/index.ts'
+import { type Bound, commonmarkMarkdown as md, schema } from '../src/index.ts'
+import { createBoundCache } from '../src/entries/editor.ts'
 import { posOf } from './edit-helpers.ts'
 
 /** Apply `f` to a transaction on `doc` and return the edited document (unchanged subtrees shared by identity). */

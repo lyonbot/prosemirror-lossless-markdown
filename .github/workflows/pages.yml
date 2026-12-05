@@ -1,4 +1,4 @@
-name: Deploy Playground to GitHub Pages
+name: Deploy site and playground to GitHub Pages
 
 on:
   push:
@@ -25,11 +25,18 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @lyonbot/site build
       - run: pnpm --filter @lyonbot/playground build
+      # Docs at the root, playground (relative Vite base) under /playground/.
+      - name: Assemble Pages artifact
+        run: |
+          rm -rf _site
+          cp -R apps/site/docs/.vitepress/dist _site
+          cp -R apps/playground/dist _site/playground
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/playground/dist
+          path: _site
 
   deploy:
     environment:
