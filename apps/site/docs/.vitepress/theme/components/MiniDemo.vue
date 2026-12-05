@@ -19,6 +19,8 @@ const SAMPLE = `Lossless   *Markdown*
 
 Reference [links][docs] keep their labels.
 
+Custom elements work too. Questions? Ask <x-mention user="lyonbot" />.
+
 [docs]: https://lyonbot.github.io/prosemirror-lossless-markdown/
 `
 

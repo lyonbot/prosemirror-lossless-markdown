@@ -1,4 +1,5 @@
 import { type Bound, createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
+import { atomComponent } from '@lyonbot/prosemirror-lossless-markdown/components'
 import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
 import { type SourceMap, type SourceRange, docRangeToSource, sourceRangeToDoc } from '@lyonbot/prosemirror-lossless-markdown/source-map'
 import type { EditorState } from 'prosemirror-state'
@@ -8,7 +9,20 @@ import { type DemoEditor, mountEditor } from './editor.ts'
 import { ghostCaretPlugin, revealGhost, setGhost } from './ghost-caret.ts'
 import type { SourceMark } from './highlight.ts'
 
-export const md = createMarkdown({ extensions: [gfm()] })
+/** `<x-mention user="lyonbot" />` → an inline atom: GitHub avatar plus `@user`. */
+export const mention = atomComponent({
+  name: 'mention',
+  match: 'x-mention',
+  attrs: { user: '' },
+  render: ({ user }) => [
+    'span',
+    { class: 'md-mention' },
+    ['img', { src: `https://github.com/${encodeURIComponent(user)}.png?size=40`, alt: '', width: '16', height: '16' }],
+    `@${user}`,
+  ],
+})
+
+export const md = createMarkdown({ extensions: [gfm(), mention] })
 
 /** What the home-page demo shows for the current state. */
 export interface MiniView {

@@ -219,6 +219,26 @@
   text-decoration: underline;
 }
 
+.md-editor .md-mention {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 3px;
+  border-radius: 999px;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-weight: 500;
+  vertical-align: baseline;
+}
+.md-editor .md-mention img {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+.md-editor .md-mention.ProseMirror-selectednode {
+  outline: 2px solid var(--vp-c-brand-1);
+}
+
 /* Decorations drawn in the ProseMirror pane */
 .md-editor .uc-anno {
   background: var(--md-anno-bg);
