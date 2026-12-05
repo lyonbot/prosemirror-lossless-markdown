@@ -127,7 +127,8 @@ const isDelimiterRun = (n: SpanNode, source: string) => n.mark !== null && /^(?:
  * marks open in `X`, and no mark may continue across either end of the range
  * (it would be printed as two adjacent spans); each violation widens the range
  * to the offending item or to `X`'s parent, so the result is always properly
- * nested.
+ * nested. A change of mark attrs alone rewrites only the affected delimiters
+ * (see {@link retagDelimiters}).
  */
 export function patchTextblock(old: Node, src: BlockSource, next: Node, env: TextblockEnv, whole: boolean): Edit[] | null {
   if (!src.inline || src.contentFrom === src.contentTo) return null
@@ -140,6 +141,8 @@ export function patchTextblock(old: Node, src: BlockSource, next: Node, env: Tex
   }
 
   const root = buildSpanTree(old, src)
+  const retagged = retagDelimiters(root, old, next, env)
+  if (retagged) return retagged
   let hunks = diffHunks(old, next).map((h) => widenOverEdgeEntities(h, old, src))
   for (;;) {
     const placed = hunks.map((h) => place(root, old, next, h, env.source))
@@ -153,6 +156,58 @@ export function patchTextblock(old: Node, src: BlockSource, next: Node, env: Tex
     const merged: Hunk = { a0: la.lo, a1: lb.hi, b0: la.lo + (a.b0 - a.a0), b1: lb.hi + (b.b1 - b.a1) }
     hunks = [...hunks.slice(0, clash - 1), merged, ...hunks.slice(clash + 1)]
   }
+}
+
+/**
+ * Edits for a change of mark attrs alone (a link's destination, an HTML
+ * mark's opening tag): the content is unchanged but for marks, and every
+ * position whose marks changed lies in an old span whose mark is replaced,
+ * over exactly that span, by one other mark of its type. Only the delimiters
+ * of those spans are rewritten. `null` when the change is anything else, or
+ * a span's content doubles as syntax (see {@link contentEditable}).
+ */
+function retagDelimiters(root: SpanNode, old: Node, next: Node, env: TextblockEnv): Edit[] | null {
+  const size = old.content.size
+  if (next.content.size !== size) return null
+  const A = atoms(old, 0, size)
+  const B = atoms(next, 0, size)
+  if (A.length !== size || B.length !== size) return null
+  const changed = new Set<number>()
+  for (let i = 0; i < size; i++) {
+    const a = A[i]!
+    const b = B[i]!
+    if (a.ch !== b.ch || (a.ch === null && !a.node.mark([]).eq(b.node.mark([])))) return null
+    if (!Mark.sameSet(a.node.marks, b.node.marks)) changed.add(i)
+  }
+  if (changed.size === 0) return null
+  const edits: Edit[] = []
+  const covered = new Set<number>()
+  const visit = (x: SpanNode) => {
+    for (const it of x.items) if (it.span) visit(it.span)
+    const m = x.mark
+    if (!m || x.posFrom === x.posTo) return
+    const m2 = B[x.posFrom]!.node.marks.find((n) => n.type === m.type)
+    if (!m2 || m2.eq(m) || !contentEditable(x, env.source, old, next, x.posFrom, x.posTo, 0, 0)) return
+    for (let i = x.posFrom; i < x.posTo; i++) {
+      const a = A[i]!.node.marks
+      const b = B[i]!.node.marks
+      if (!b.some((n) => n.eq(m2)) || !Mark.sameSet(m.removeFromSet(a), m2.removeFromSet(b))) return
+    }
+    const outside = (i: number) => i >= 0 && i < size && B[i]!.node.marks.some((n) => n.eq(m2))
+    if (outside(x.posFrom - 1) || outside(x.posTo)) return
+    const printer = env.ctx.printers.marks[m.type.name]
+    if (!printer) return
+    const content: Node[] = []
+    next.content.cut(x.posFrom, x.posTo).forEach((n) => content.push(n))
+    const open = printer.open(m2, content, env.ctx)
+    const close = printer.close(m2, content, env.ctx)
+    if (open !== env.source.slice(x.outerFrom, x.innerFrom)) edits.push({ from: x.outerFrom, to: x.innerFrom, text: open })
+    if (close !== env.source.slice(x.innerTo, x.outerTo)) edits.push({ from: x.innerTo, to: x.outerTo, text: close })
+    for (let i = x.posFrom; i < x.posTo; i++) covered.add(i)
+  }
+  visit(root)
+  for (const i of changed) if (!covered.has(i)) return null
+  return edits.sort((a, b) => a.from - b.from)
 }
 
 /** A changed region: old content `[a0, a1)` became new content `[b0, b1)`; content outside hunks is equal. */

@@ -40,6 +40,7 @@ Inner text of the custom block.
 ## Custom inline
 
 Thanks <x-mention id="u1" name="ada" /> for the review; status is <x-badge tone="green">stable</x-badge>.
+Mentions are atoms (double-click edits their HTML); badge text is editable in place, and with the caret inside a badge a button edits its opening tag.
 
 **Bold around a <x-badge tone="yellow">beta</x-badge> badge**, and a paired mention <x-mention id="u2">grace</x-mention>.
 

@@ -7,13 +7,12 @@ function innerText(html: string): string {
   return (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '').trim()
 }
 
-/** Chip text of an `htmlInlineNode` atom: `@name` for mentions, the inner text (or `label` attr) for badges. */
+/** Chip text of an `htmlInlineNode` atom: `@name` for mentions. */
 const chipText = {
   mention: (html: string) => {
     const attrs = htmlTagAttributes(html)
     return `@${attrs.name || innerText(html) || attrs.id || '?'}`
   },
-  badge: (html: string) => innerText(html) || htmlTagAttributes(html).label || 'badge',
 }
 
 /**
