@@ -37,5 +37,20 @@ flowchart LR
 Inner text of the custom block.
 </some-custom-block>
 
+## Custom inline
+
+Thanks <x-mention id="u1" name="ada" /> for the review; status is <x-badge tone="green">stable</x-badge>.
+
+**Bold around a <x-badge tone="yellow">beta</x-badge> badge**, and a paired mention <x-mention id="u2">grace</x-mention>.
+
+- in a list item: <x-badge tone="red">deprecated</x-badge> by <x-mention name="linus"/>
+
+| Feature | State |
+|---------|-------|
+| inline atoms | <x-badge tone="green">done</x-badge> |
+
+Fallbacks stay raw HTML: an unmatched <x-badge>open tag, a <x-badge>mismatched</x-mention> pair
+and an unknown <x-unknown>tag</x-unknown>.
+
 [repo]: https://example.com/repo "Example repository"
 [^1]: The footnote text.

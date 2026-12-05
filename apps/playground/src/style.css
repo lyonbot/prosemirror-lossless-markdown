@@ -133,4 +133,11 @@ span.raw-chip { padding: 0 4px; }
 .custom-card { border-style: dashed; border-left: 4px solid var(--accent); }
 .custom-title { font-size: 14px; }
 .custom-body { padding: 8px 12px; }
+.inline-chip { position: relative; display: inline-block; padding: 0 6px; border-radius: 999px; font-size: 0.85em; line-height: 1.5; white-space: nowrap; cursor: default; color: var(--accent); background: var(--accent-soft); }
+.inline-badge { border-radius: 4px; font-weight: 600; color: var(--muted); background: var(--bg-alt); border: 1px solid var(--border); }
+.inline-badge[data-tone='green'] { color: var(--ok); border-color: currentColor; }
+.inline-badge[data-tone='yellow'] { color: var(--warn); border-color: currentColor; }
+.inline-badge[data-tone='red'] { color: var(--bad); border-color: currentColor; }
+.ProseMirror-selectednode.inline-chip { outline: 2px solid var(--accent); }
+.inline-chip-editor { position: absolute; top: 100%; left: 0; z-index: 10; width: 22em; margin-top: 2px; font-size: 13px; font-weight: normal; white-space: normal; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
 .ProseMirror li > .li-content > p { margin: 0.2em 0; }

@@ -1,8 +1,9 @@
-import { codeBlockNode, createMarkdown, gfm, htmlBlockNode, type Markdown, markdownConstraints } from '@lyonbot/prosemirror-lossless-markdown'
+import { codeBlockNode, createMarkdown, gfm, htmlBlockNode, htmlInlineNode, type Markdown, markdownConstraints } from '@lyonbot/prosemirror-lossless-markdown'
 import type { Plugin } from 'prosemirror-state'
 import type { NodeViewConstructor } from 'prosemirror-view'
 import { tableEditingPlugins } from './table-editing.ts'
 import { customBlockView } from './views/custom-block-view.ts'
+import { htmlInlineView } from './views/html-inline-view.ts'
 import { mermaidView } from './views/mermaid-view.ts'
 import { taskItemView } from './views/task-item-view.ts'
 
@@ -23,12 +24,18 @@ export interface PlaygroundOptions {
 }
 
 const markdown = createMarkdown({
-  extensions: [gfm(), codeBlockNode({ name: 'mermaid', lang: 'mermaid' }), htmlBlockNode({ name: 'custom_block', tag: 'some-custom-block' })],
+  extensions: [
+    gfm(),
+    codeBlockNode({ name: 'mermaid', lang: 'mermaid' }),
+    htmlBlockNode({ name: 'custom_block', tag: 'some-custom-block' }),
+    htmlInlineNode({ name: 'mention', tag: 'x-mention' }),
+    htmlInlineNode({ name: 'badge', tag: 'x-badge' }),
+  ],
 })
 
 export const playgroundOptions: PlaygroundOptions = {
   markdown,
-  nodeViews: { mermaid: mermaidView, custom_block: customBlockView, list_item: taskItemView },
+  nodeViews: { mermaid: mermaidView, custom_block: customBlockView, mention: htmlInlineView('mention'), badge: htmlInlineView('badge'), list_item: taskItemView },
   plugins: tableEditingPlugins(),
   constraints: markdownConstraints(markdown),
 }
