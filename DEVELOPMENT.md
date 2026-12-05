@@ -65,7 +65,7 @@ The one `Markdown` instance (GFM, a `mermaid` code-block node, a `custom_block` 
 | `packages/prosemirror/src/print-block.ts` | default block / inline-atom / mark printers, sibling separators, local re-parse check |
 | `packages/prosemirror/src/print-inline.ts` | inline printing: mark nesting, emphasis flanking, context-sensitive escaping |
 | `packages/prosemirror/src/syntax.ts` | CommonMark syntax predicates and formatters (destinations, titles, columns, line endings) |
-| `packages/prosemirror/src/helpers/` | `codeBlockNode`, `htmlBlockNode`, `htmlInlineNode` (`html-inline-node.ts`): atom nodes built on the public extension API only; `htmlInlineMark` (`html-inline-mark.ts`): paired element as a mark over editable content; both merge paired tags with the mdast transform in `html-inline-pairs.ts` |
+| `packages/prosemirror/src/helpers/` | `codeBlockNode`, `htmlBlockNode`: atom nodes built on the public extension API only; `htmlInlineNode` (`html-inline-node.ts`): inline atom; `htmlInlineMark` (`html-inline-mark.ts`): paired element as a mark over editable content (both inline helpers also use conversion internals); both merge paired tags with the mdast transform in `html-inline-pairs.ts` |
 | `packages/prosemirror/src/gfm/index.ts` | `gfm()` and per-feature GFM extensions |
 | `packages/prosemirror/src/gfm/table*.ts` | GFM tables: schema (`table.ts`), conversion (`table-convert.ts`), cell printing and escaping (`table-print.ts`), row / cell patching (`table-patch.ts`) |
 | `packages/prosemirror/src/gfm/html-break.ts` | inline `<br>` as `hard_break` (style hint keeps the spelling) |
