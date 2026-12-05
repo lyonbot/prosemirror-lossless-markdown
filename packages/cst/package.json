@@ -20,7 +20,8 @@
     }
   },
   "files": [
-    "dist/src"
+    "dist/src",
+    "!dist/**/*.map"
   ],
   "scripts": {
     "build": "tsc -p ."
