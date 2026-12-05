@@ -25,8 +25,7 @@ function startsWithTag(html: string, tags: readonly string[]): boolean {
  * prefixes removed), the single source of truth. Printing an edited node
  * writes `html` back; untouched, the source stays byte-identical. Use
  * {@link htmlTagAttributes} to read the opening tag's attributes. Built on the
- * public extension API only. Inline HTML has no counterpart: Markdown splits an
- * inline element into separate open tag, content and close tag nodes.
+ * public extension API only. Inline elements: see {@link htmlInlineNode}.
  */
 export function htmlBlockNode(options: HtmlBlockNodeOptions): MarkdownExtension {
   const { name } = options

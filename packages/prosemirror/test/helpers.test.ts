@@ -1,6 +1,6 @@
 import type { Node } from 'prosemirror-model'
 import { describe, expect, it } from 'vitest'
-import { type Escalation, type Markdown, codeBlockNode, createMarkdown, gfm, htmlBlockNode, htmlTagAttributes } from '../src/index.ts'
+import { type Escalation, type Markdown, codeBlockNode, createMarkdown, gfm, htmlBlockNode, htmlInlineNode, htmlTagAttributes } from '../src/index.ts'
 import { checkBound, edit, posOf } from './edit-helpers.ts'
 import { checkMapping, checkSegments, checkTree } from './invariants.ts'
 
@@ -131,6 +131,150 @@ describe('htmlBlockNode', () => {
   it('attributes of the opening tag are derived on demand', () => {
     expect(htmlTagAttributes('<x-y a="1" b=\'2\' c=3 d e="&amp;">')).toEqual({ a: '1', b: '2', c: '3', d: '', e: '&' })
     expect(htmlTagAttributes('not html')).toEqual({})
+  })
+})
+
+describe('htmlInlineNode', () => {
+  const mention = htmlInlineNode({ name: 'mention', tag: 'x-mention' })
+  const badge = htmlInlineNode({ name: 'badge', tag: ['x-badge', 'y-badge'] })
+  const im = createMarkdown({ extensions: [gfm(), mention, badge] })
+
+  /** Inline content of the first text block as `[type, html | value | text]` pairs, with mark names for atoms. */
+  function inline(src: string): [string, string, ...string[]][] {
+    const b = im.fromMarkdown(src)
+    checkTree(b)
+    checkSegments(b)
+    checkMapping(b)
+    let block: Node | undefined
+    b.doc.descendants((n) => {
+      if (!block && n.isTextblock) block = n
+      return !block
+    })
+    const out: [string, string, ...string[]][] = []
+    block!.forEach((n) => out.push([n.type.name, n.isText ? n.text! : String(n.attrs.html ?? n.attrs.value), ...n.marks.map((m) => m.type.name)]))
+    return out
+  }
+
+  const roundTrip = (src: string) => {
+    const b = im.fromMarkdown(src)
+    expect(im.toMarkdown(im.schema.nodeFromJSON(b.doc.toJSON()), b).markdown).toBe(src)
+    const res = im.toMarkdown(im.schema.nodeFromJSON(b.doc.toJSON()))
+    expect(res.faithful).toBe(true)
+  }
+
+  it('a self-closing tag becomes an atom carrying its raw HTML', () => {
+    expect(inline('Hi <x-mention id="u1" /> there')).toEqual([
+      ['text', 'Hi '],
+      ['mention', '<x-mention id="u1" />'],
+      ['text', ' there'],
+    ])
+  })
+
+  it('a paired element on one line becomes one atom spanning open to close', () => {
+    expect(inline('a <x-badge tone="green">stable *x*</x-badge> b')).toEqual([
+      ['text', 'a '],
+      ['badge', '<x-badge tone="green">stable *x*</x-badge>'],
+      ['text', ' b'],
+    ])
+    expect(inline('<X-Badge>a</x-BADGE> <x-mention></x-mention>')).toEqual([
+      ['badge', '<X-Badge>a</x-BADGE>'],
+      ['text', ' '],
+      ['mention', '<x-mention></x-mention>'],
+    ])
+  })
+
+  it('nesting of the same tag is counted', () => {
+    expect(inline('<x-badge>a <x-badge>b</x-badge> c</x-badge>!')).toEqual([
+      ['badge', '<x-badge>a <x-badge>b</x-badge> c</x-badge>'],
+      ['text', '!'],
+    ])
+    expect(inline('<x-badge>a <x-badge>b</x-badge>')).toEqual([
+      ['html_inline', '<x-badge>'],
+      ['text', 'a '],
+      ['badge', '<x-badge>b</x-badge>'],
+    ])
+  })
+
+  it('marks around the atom apply to it', () => {
+    expect(inline('**a <x-badge>b</x-badge> c**')).toEqual([
+      ['text', 'a ', 'strong'],
+      ['badge', '<x-badge>b</x-badge>', 'strong'],
+      ['text', ' c', 'strong'],
+    ])
+  })
+
+  it('works in table cells, list items and blockquotes', () => {
+    const t = im.fromMarkdown('| h |\n| - |\n| a <x-badge>b</x-badge> |\n')
+    const cell = t.doc.child(0).child(1).child(0)
+    expect([cell.type.name, cell.child(1).type.name, cell.child(1).attrs.html]).toEqual(['table_cell', 'badge', '<x-badge>b</x-badge>'])
+    expect(inline('- a <x-mention id="1"/>\n')).toEqual([
+      ['text', 'a '],
+      ['mention', '<x-mention id="1"/>'],
+    ])
+    expect(inline('> b <x-badge>c</x-badge>\n')).toEqual([
+      ['text', 'b '],
+      ['badge', '<x-badge>c</x-badge>'],
+    ])
+  })
+
+  it('unmatched, mismatched, multi-line and unknown tags stay html_inline', () => {
+    expect(inline('a <x-badge>b')).toEqual([
+      ['text', 'a '],
+      ['html_inline', '<x-badge>'],
+      ['text', 'b'],
+    ])
+    expect(inline('a <x-badge>b</y-badge>')).toEqual([
+      ['text', 'a '],
+      ['html_inline', '<x-badge>'],
+      ['text', 'b'],
+      ['html_inline', '</y-badge>'],
+    ])
+    expect(inline('a <x-badge>b\nc</x-badge>').map((n) => n[0])).toEqual(['text', 'html_inline', 'text', 'soft_break', 'text', 'html_inline'])
+    expect(inline('a <x-other/> <x-mentionx/> </x-badge>').map((n) => n[0])).toEqual(['text', 'html_inline', 'text', 'html_inline', 'text', 'html_inline'])
+    expect(inline('**a <x-badge>b** c</x-badge>').map((n) => n[0])).toEqual(['text', 'html_inline', 'text', 'text', 'html_inline'])
+  })
+
+  it('two instances with different tags coexist', () => {
+    expect(inline('<x-mention/><y-badge>1</y-badge><x-badge/>').map((n) => n[0])).toEqual(['mention', 'badge', 'badge'])
+  })
+
+  it('untouched documents round-trip byte for byte', () => {
+    for (const src of [
+      'Hi <x-mention id="u1" /> and <x-badge tone="green">stable</x-badge>.\n',
+      '**a <x-badge>b</x-badge> c**\n',
+      '| h | i |\n| - | - |\n| <x-badge>b</x-badge> | <x-mention/> |\n',
+      '- a <x-mention id="1"/>\n  > q <x-badge>c</x-badge>\n',
+      'a <x-badge>b\nc</x-badge> <x-badge>d\n',
+    ])
+      roundTrip(src)
+  })
+
+  it('an attr edit rewrites only the element', () => {
+    const src = '> a <x-badge tone="green">stable</x-badge> b\n'
+    expectEdit(im, src, setAttrs('badge', { html: '<x-badge tone="red">beta</x-badge>' }), '> a <x-badge tone="red">beta</x-badge> b\n')
+    const res = expectEdit(im, 'x <x-mention id="1"/> y\n', setAttrs('mention', { html: '<x-mention id="2"/>' }), 'x <x-mention id="2"/> y\n')
+    expect(res.edits).toHaveLength(1)
+    expect(res.edits[0]!.text).toBe('<x-mention id="2"/>')
+    expectEdit(im, '| h |\n| - |\n| a <x-badge>b</x-badge> |\n', setAttrs('badge', { html: '<x-badge>c</x-badge>' }), '| h |\n| - |\n| a <x-badge>c</x-badge> |\n')
+  })
+
+  it('an edited html that no longer parses as the element is not faithful, without throwing', () => {
+    const { doc, res } = edit('x <x-mention id="1"/> y\n', setAttrs('mention', { html: 'plain' }), im)
+    expect(res.faithful).toBe(false)
+    checkBound(res, doc, { md: im })
+  })
+
+  it('text typed right before and after the atom', () => {
+    const src = 'a <x-badge>b</x-badge> c\n'
+    expectEdit(im, src, (tr) => tr.insertText('Z', nodePos(tr.doc, 'badge')), 'a Z<x-badge>b</x-badge> c\n')
+    expectEdit(im, src, (tr) => tr.insertText('Z', nodePos(tr.doc, 'badge') + 1), 'a <x-badge>b</x-badge>Z c\n')
+  })
+
+  it('a new node prints its html', () => {
+    const doc = im.schema.node('doc', null, [im.schema.node('paragraph', null, [im.schema.text('a '), im.schema.node('mention', { html: '<x-mention id="9"/>' })])])
+    const res = im.toMarkdown(doc)
+    expect(res.markdown).toBe('a <x-mention id="9"/>\n')
+    expect(res.faithful).toBe(true)
   })
 })
 

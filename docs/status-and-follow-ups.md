@@ -12,7 +12,7 @@ session. Architecture and reasons live in the ADRs; file-level index lives in `D
 | Document → Markdown by patching the source | done | `packages/prosemirror/src/to-markdown.ts`, `patch.ts`, `patch-inline.ts` |
 | Extension mechanism | done | `packages/prosemirror/src/extension.ts`, `create-markdown.ts` |
 | GFM (tables, task items, strikethrough, autolink literals, footnotes) | done | `packages/prosemirror/src/gfm/index.ts` |
-| Node helpers (`codeBlockNode`, `htmlBlockNode`) | done | `packages/prosemirror/src/helpers/` |
+| Node helpers (`codeBlockNode`, `htmlBlockNode`, `htmlInlineNode`) | done | `packages/prosemirror/src/helpers/` |
 | Editor constraints plugin, bound cache | done | `packages/prosemirror/src/constraints.ts`, `bound-cache.ts` |
 | Playground | done | `apps/playground/src/main.ts`, options in `src/options.ts` |
 | Release tooling, CI, npm publish | **not started** | — |
