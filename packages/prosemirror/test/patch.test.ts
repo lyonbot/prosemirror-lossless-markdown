@@ -61,6 +61,13 @@ describe('toMarkdown with base: inline edits', () => {
     expectEdit('[ab](u) c\n', (tr) => tr.addMark(1, 5, schema.marks.link!.create({ href: 'u' })), '[ab c](u)\n')
   })
 
+  it('changing only mark attrs rewrites only the delimiters', () => {
+    const relink = (href: string) => (tr: Parameters<Parameters<typeof edit>[1]>[0]) => tr.addMark(posOf(tr.doc, 'ab'), posOf(tr.doc, 'ab') + 5, schema.marks.link!.create({ href }))
+    const res = expectEdit('x [ab *c*d](u "t") y\n', relink('v'), 'x [ab *c*d](v) y\n')
+    expect(res.edits).toEqual([{ from: 10, to: 18, text: '](v)' }])
+    expectEdit('x <http://a> y\n', (tr) => tr.addMark(3, 11, schema.marks.link!.create({ href: 'http://b', kind: 'autolink' })), 'x [http://a](http://b) y\n')
+  })
+
   it('a space typed at the end of emphasis stays inside it', () => {
     expectEdit('**a**\n', (tr) => tr.insertText(' ', 2), '**a&#32;**\n')
   })
