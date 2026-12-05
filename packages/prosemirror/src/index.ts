@@ -1,5 +1,5 @@
 /**
- * Core entry (`@lyonbot/prosemirror-lossless-markdown`): configuration, conversion,
+ * Core entry (`prosemirror-lossless-markdown`): configuration, conversion,
  * extension and printer types. Editor plugins, GFM, node helpers, source mapping
  * and annotations live in subpath entries (`./gfm`, `./helpers`, `./editor`,
  * `./source-map`, `./annotations`); see `src/entries/`. This entry does not

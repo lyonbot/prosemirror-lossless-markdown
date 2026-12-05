@@ -1,9 +1,9 @@
 // #region setup
-import { createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { atomComponent, blockComponent, componentAt, componentAttrs, customElements, markComponent, setComponentAttrs } from '@lyonbot/prosemirror-lossless-markdown/components'
-import { markBoundary, markBoundaryArrow } from '@lyonbot/prosemirror-lossless-markdown/editor'
-import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
-import { codeBlockNode, htmlInlineMark, htmlTagAttributes, setTagAttributes } from '@lyonbot/prosemirror-lossless-markdown/helpers'
+import { createMarkdown } from 'prosemirror-lossless-markdown'
+import { atomComponent, blockComponent, componentAt, componentAttrs, customElements, markComponent, setComponentAttrs } from 'prosemirror-lossless-markdown/components'
+import { markBoundary, markBoundaryArrow } from 'prosemirror-lossless-markdown/editor'
+import { gfm } from 'prosemirror-lossless-markdown/gfm'
+import { codeBlockNode, htmlInlineMark, htmlTagAttributes, setTagAttributes } from 'prosemirror-lossless-markdown/helpers'
 import { EditorState, NodeSelection, TextSelection, type Transaction } from 'prosemirror-state'
 
 // <x-badge tone="green">text</x-badge> → mark `badge` over editable text

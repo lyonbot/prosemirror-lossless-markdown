@@ -1,4 +1,4 @@
-import type { Bound, Edit, Escalation, Markdown, ToMarkdownResult } from '@lyonbot/prosemirror-lossless-markdown'
+import type { Bound, Edit, Escalation, Markdown, ToMarkdownResult } from 'prosemirror-lossless-markdown'
 
 /** Result of {@link serialise}. */
 export type SyncResult =

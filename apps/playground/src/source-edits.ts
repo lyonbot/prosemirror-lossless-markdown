@@ -1,5 +1,5 @@
-import type { Edit } from '@lyonbot/prosemirror-lossless-markdown'
-import { applyEdits, diffText } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import type { Edit } from 'prosemirror-lossless-markdown'
+import { applyEdits, diffText } from 'prosemirror-lossless-markdown/source-map'
 import type { SourceChange } from './source-pane.ts'
 
 /** What a write-back did to the source pane, as shown in the status bar. */

@@ -2,8 +2,8 @@
 // The playground's full version: apps/playground/src/main.ts and source-edits.ts.
 // #region sync
 import type { EditorView as CodeMirror } from '@codemirror/view'
-import type { Bound, Markdown, ToMarkdownResult } from '@lyonbot/prosemirror-lossless-markdown'
-import { docRangeToSource } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import type { Bound, Markdown, ToMarkdownResult } from 'prosemirror-lossless-markdown'
+import { docRangeToSource } from 'prosemirror-lossless-markdown/source-map'
 import type { EditorView } from 'prosemirror-view'
 import { changesFor } from './recipes.ts'
 

@@ -17,7 +17,7 @@
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
     "@lyonbot/markdown-cst": "workspace:*",
-    "@lyonbot/prosemirror-lossless-markdown": "workspace:*",
+    "prosemirror-lossless-markdown": "workspace:*",
     "mermaid": "^12.4.0",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-history": "^1.5.2",

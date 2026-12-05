@@ -22,7 +22,7 @@ The rules from the rest of the library hold for every component:
 
 ## Declare components
 
-Each declaration is a `MarkdownExtension`: add it to `createMarkdown`. Imports come from `@lyonbot/prosemirror-lossless-markdown/components`.
+Each declaration is a `MarkdownExtension`: add it to `createMarkdown`. Imports come from `prosemirror-lossless-markdown/components`.
 
 <<< @/../examples/custom-nodes.ts#setup
 

@@ -26,9 +26,9 @@
 ## Quick start
 
 ```ts
-import { createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { createBoundCache, markdownConstraints } from '@lyonbot/prosemirror-lossless-markdown/editor'
-import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
+import { createMarkdown } from 'prosemirror-lossless-markdown'
+import { createBoundCache, markdownConstraints } from 'prosemirror-lossless-markdown/editor'
+import { gfm } from 'prosemirror-lossless-markdown/gfm'
 import { EditorState } from 'prosemirror-state'
 
 const md = createMarkdown({ extensions: [gfm()] })
@@ -41,13 +41,13 @@ const cache = createBoundCache(md, bound)
 const { markdown, faithful, edits } = cache.toMarkdown(state.doc)
 ```
 
-Install: `pnpm add @lyonbot/prosemirror-lossless-markdown prosemirror-state prosemirror-view`. Full walkthrough: [Getting started](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/getting-started).
+Install: `pnpm add prosemirror-lossless-markdown prosemirror-state prosemirror-view`. Full walkthrough: [Getting started](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/getting-started).
 
 ### Entry points
 
 | Import from | Contents | Entry file |
 |---|---|---|
-| `@lyonbot/prosemirror-lossless-markdown` | `createMarkdown`, conversion, extension and printer types (no `prosemirror-view`) | [`src/index.ts`](packages/prosemirror/src/index.ts) |
+| `prosemirror-lossless-markdown` | `createMarkdown`, conversion, extension and printer types (no `prosemirror-view`) | [`src/index.ts`](packages/prosemirror/src/index.ts) |
 | `…/gfm` | GFM extensions | [`src/entries/gfm.ts`](packages/prosemirror/src/entries/gfm.ts) |
 | `…/components` | `markComponent`, `atomComponent`, `blockComponent`, `customElements`, `setComponentAttrs` | [`src/entries/components.ts`](packages/prosemirror/src/entries/components.ts) |
 | `…/helpers` | `codeBlockNode`, low-level `htmlBlockNode` / `htmlInlineNode` / `htmlInlineMark`, tag utilities | [`src/entries/helpers.ts`](packages/prosemirror/src/entries/helpers.ts) |
@@ -59,7 +59,7 @@ Install: `pnpm add @lyonbot/prosemirror-lossless-markdown prosemirror-state pros
 
 | Package | Purpose | Entry |
 |---|---|---|
-| `@lyonbot/prosemirror-lossless-markdown` | Schema, Markdown ⇄ document, editor plugins, source positions, annotations (subpaths above) | [`packages/prosemirror/src/index.ts`](packages/prosemirror/src/index.ts) |
+| `prosemirror-lossless-markdown` | Schema, Markdown ⇄ document, editor plugins, source positions, annotations (subpaths above) | [`packages/prosemirror/src/index.ts`](packages/prosemirror/src/index.ts) |
 | `@lyonbot/markdown-cst` | Lossless concrete syntax tree for Markdown | [`packages/cst/src/index.ts`](packages/cst/src/index.ts) |
 
 ## Learn more

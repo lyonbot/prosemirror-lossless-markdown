@@ -4,7 +4,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { Annotation, type ChangeSet, EditorState, Facet, type Extension, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, WidgetType, drawSelection, keymap, lineNumbers } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import type { Edit } from '@lyonbot/prosemirror-lossless-markdown'
+import type { Edit } from 'prosemirror-lossless-markdown'
 import { OffsetTable, type SourcePosition, changesToEdits, splitLines } from './offsets.ts'
 import type { Range } from './range.ts'
 

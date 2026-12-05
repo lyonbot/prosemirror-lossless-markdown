@@ -1,4 +1,4 @@
-import { skipConstraintsMeta } from '@lyonbot/prosemirror-lossless-markdown/editor'
+import { skipConstraintsMeta } from 'prosemirror-lossless-markdown/editor'
 import { baseKeymap, toggleMark } from 'prosemirror-commands'
 import { history, redo, undo } from 'prosemirror-history'
 import { inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules'

@@ -1,6 +1,6 @@
-import { type Bound, type Edit, type ToMarkdownResult, createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { createBoundCache } from '@lyonbot/prosemirror-lossless-markdown/editor'
-import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
+import { type Bound, type Edit, type ToMarkdownResult, createMarkdown } from 'prosemirror-lossless-markdown'
+import { createBoundCache } from 'prosemirror-lossless-markdown/editor'
+import { gfm } from 'prosemirror-lossless-markdown/gfm'
 import type { Node } from 'prosemirror-model'
 import { EditorState } from 'prosemirror-state'
 import { findText } from './find-text.ts'
@@ -17,7 +17,7 @@ export function saveIfChanged(doc: Node, base: Bound, write: (text: string) => v
 // #endregion save-if-changed
 
 // #region apply-edits
-import { applyEdits, diffText } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import { applyEdits, diffText } from 'prosemirror-lossless-markdown/source-map'
 
 /**
  * Turn a result into changes for an external buffer holding `current`.

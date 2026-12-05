@@ -3,9 +3,9 @@
  * examples/use-cases/. The library helpers they build on (`./annotations`,
  * `./source-map`, `./editor`) are tested in packages/prosemirror/test.
  */
-import { createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { markdownConstraints } from '@lyonbot/prosemirror-lossless-markdown/editor'
-import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
+import { createMarkdown } from 'prosemirror-lossless-markdown'
+import { markdownConstraints } from 'prosemirror-lossless-markdown/editor'
+import { gfm } from 'prosemirror-lossless-markdown/gfm'
 import { history } from 'prosemirror-history'
 import { EditorState, type Plugin, type Transaction } from 'prosemirror-state'
 import { describe, expect, it } from 'vitest'

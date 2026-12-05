@@ -1,5 +1,5 @@
 /**
- * `@lyonbot/prosemirror-lossless-markdown/source-map`: document positions ⇄ source
+ * `prosemirror-lossless-markdown/source-map`: document positions ⇄ source
  * offsets, the source tree behind them, and offsets mapped through text edits.
  */
 export { type Bias, type SourceMap, createSourceMap } from '../source-map.ts'

@@ -76,7 +76,7 @@ export default defineConfig({
   },
   vite: {
     // Workspace packages are consumed as TypeScript source; bundle them for SSR too.
-    ssr: { noExternal: ['@lyonbot/prosemirror-lossless-markdown', '@lyonbot/markdown-cst'] },
+    ssr: { noExternal: ['prosemirror-lossless-markdown', '@lyonbot/markdown-cst'] },
     plugins: [playgroundDevServer(base)],
   },
 })

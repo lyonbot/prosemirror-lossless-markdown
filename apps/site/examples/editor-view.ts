@@ -1,8 +1,8 @@
 // Browser-only example (needs a DOM). Type-checked by `pnpm --filter @lyonbot/site typecheck`.
 // #region mount
-import { createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { createBoundCache, markdownConstraints, skipConstraintsMeta } from '@lyonbot/prosemirror-lossless-markdown/editor'
-import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
+import { createMarkdown } from 'prosemirror-lossless-markdown'
+import { createBoundCache, markdownConstraints, skipConstraintsMeta } from 'prosemirror-lossless-markdown/editor'
+import { gfm } from 'prosemirror-lossless-markdown/gfm'
 import { baseKeymap } from 'prosemirror-commands'
 import { history, redo, undo } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'

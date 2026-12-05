@@ -10,8 +10,8 @@ import * as raw from '../examples/raw-extension.ts'
 import * as recipes from '../examples/recipes.ts'
 import * as positions from '../examples/source-positions.ts'
 import * as start from '../examples/getting-started.ts'
-import { componentAttrs } from '@lyonbot/prosemirror-lossless-markdown/components'
-import { applyEdits } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import { componentAttrs } from 'prosemirror-lossless-markdown/components'
+import { applyEdits } from 'prosemirror-lossless-markdown/source-map'
 
 /** Lines of `after` that differ from `before` (same line count assumed). */
 const changedLines = (before: string, after: string) => {

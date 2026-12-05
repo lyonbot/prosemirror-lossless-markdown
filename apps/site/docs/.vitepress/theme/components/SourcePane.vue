@@ -3,7 +3,7 @@
 // uncontrolled: `text` updates (from editor edits) are written in place and the
 // caret is mapped through the change, so it does not jump while you look.
 import { computed, onMounted, ref, watch } from 'vue'
-import { diffText, mapOffset } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import { diffText, mapOffset } from 'prosemirror-lossless-markdown/source-map'
 import { type SourceMark, segmentLines } from '../demo/highlight'
 
 const props = withDefaults(defineProps<{ text: string; marks?: SourceMark[]; lineClasses?: Record<number, string>; label?: string }>(), {

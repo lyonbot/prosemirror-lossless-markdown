@@ -28,7 +28,7 @@ Inside text, `fromOffset(toOffset(p, b), b') === p` for any biases. The one exce
 
 ## Caret sync with a code editor
 
-The playground draws the WYSIWYG caret in its CodeMirror pane and the CodeMirror caret in ProseMirror. `docRangeToSource` and `sourceRangeToDoc` from `@lyonbot/prosemirror-lossless-markdown/source-map` do the conversion. A caret maps with the default bias. A range maps tightly, so selecting `**bold**` in the source selects the word `bold`:
+The playground draws the WYSIWYG caret in its CodeMirror pane and the CodeMirror caret in ProseMirror. `docRangeToSource` and `sourceRangeToDoc` from `prosemirror-lossless-markdown/source-map` do the conversion. A caret maps with the default bias. A range maps tightly, so selecting `**bold**` in the source selects the word `bold`:
 
 <<< @/../examples/source-positions.ts#caret
 

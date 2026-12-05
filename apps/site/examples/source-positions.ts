@@ -1,6 +1,6 @@
 // #region map
 import { LineIndex } from '@lyonbot/markdown-cst'
-import { createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
+import { createMarkdown } from 'prosemirror-lossless-markdown'
 import { findText } from './find-text.ts'
 
 export const md = createMarkdown()
@@ -30,7 +30,7 @@ const afterSyntax = map.toOffset(pos, 1) // 20: after `**`
 // #endregion bias
 
 // #region caret
-import { docRangeToSource, sourceRangeToDoc } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import { docRangeToSource, sourceRangeToDoc } from 'prosemirror-lossless-markdown/source-map'
 
 // A caret maps with the default bias; a range maps tightly (start after, end before
 // syntax at its edges). The playground draws each pane's caret in the other this way.

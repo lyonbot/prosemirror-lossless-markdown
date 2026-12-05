@@ -1,5 +1,5 @@
-import { createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
+import { createMarkdown } from 'prosemirror-lossless-markdown'
+import { gfm } from 'prosemirror-lossless-markdown/gfm'
 import { markdownOf } from '../../../../examples/use-cases/markdown-state.ts'
 import { type Change, acceptAll, revert, revertAll, reviewOf, reviewPlugin } from '../../../../examples/use-cases/review.ts'
 import { reviewSample } from '../../../../examples/use-cases/samples.ts'

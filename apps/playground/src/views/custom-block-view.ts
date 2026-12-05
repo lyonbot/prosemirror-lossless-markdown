@@ -1,4 +1,4 @@
-import { htmlTagAttributes } from '@lyonbot/prosemirror-lossless-markdown/helpers'
+import { htmlTagAttributes } from 'prosemirror-lossless-markdown/helpers'
 import type { NodeViewConstructor } from 'prosemirror-view'
 import { createTextEditor } from '../atom-editor.ts'
 

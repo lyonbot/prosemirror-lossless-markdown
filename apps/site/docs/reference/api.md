@@ -4,11 +4,11 @@ const src = 'https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/
 
 # API overview
 
-Every export of `@lyonbot/prosemirror-lossless-markdown`, grouped by **entry point**. Signatures and full contracts are in the JSDoc of the linked source files. This page does not repeat them.
+Every export of `prosemirror-lossless-markdown`, grouped by **entry point**. Signatures and full contracts are in the JSDoc of the linked source files. This page does not repeat them.
 
 | Import from | Contents | Entry file |
 |---|---|---|
-| `@lyonbot/prosemirror-lossless-markdown` | [Core](#core): configuration, conversion, extension and printer types | <a :href="src + 'index.ts'">index.ts</a> |
+| `prosemirror-lossless-markdown` | [Core](#core): configuration, conversion, extension and printer types | <a :href="src + 'index.ts'">index.ts</a> |
 | `…/gfm` | [GFM](#gfm) extensions | <a :href="src + 'entries/gfm.ts'">entries/gfm.ts</a> |
 | `…/components` | [Components](#components): custom-element declarations, fallback, attributes | <a :href="src + 'entries/components.ts'">entries/components.ts</a> |
 | `…/helpers` | [Node and mark helpers](#helpers) for fenced code and HTML, tag utilities | <a :href="src + 'entries/helpers.ts'">entries/helpers.ts</a> |
@@ -20,7 +20,7 @@ Only `./editor` and `./annotations` import `prosemirror-view`. Design notes: [AD
 
 ## Core {#core}
 
-`import { … } from '@lyonbot/prosemirror-lossless-markdown'`
+`import { … } from 'prosemirror-lossless-markdown'`
 
 ### Configuration
 
@@ -59,7 +59,7 @@ Types only. See [Writing an extension](../guide/extensions).
 
 ## GFM {#gfm}
 
-`import { … } from '@lyonbot/prosemirror-lossless-markdown/gfm'`
+`import { … } from 'prosemirror-lossless-markdown/gfm'`
 
 | Export | Purpose | Source |
 |---|---|---|
@@ -73,7 +73,7 @@ Types only. See [Writing an extension](../guide/extensions).
 
 ## Components {#components}
 
-`import { … } from '@lyonbot/prosemirror-lossless-markdown/components'` · guide: [Custom nodes](../guide/custom-nodes)
+`import { … } from 'prosemirror-lossless-markdown/components'` · guide: [Custom nodes](../guide/custom-nodes)
 
 | Export | Purpose | Source |
 |---|---|---|
@@ -88,7 +88,7 @@ Types only. See [Writing an extension](../guide/extensions).
 
 ## Node and mark helpers {#helpers}
 
-`import { … } from '@lyonbot/prosemirror-lossless-markdown/helpers'`
+`import { … } from 'prosemirror-lossless-markdown/helpers'`
 
 | Export | Purpose | Source |
 |---|---|---|
@@ -104,7 +104,7 @@ Types only. See [Writing an extension](../guide/extensions).
 
 ## Editor {#editor}
 
-`import { … } from '@lyonbot/prosemirror-lossless-markdown/editor'`
+`import { … } from 'prosemirror-lossless-markdown/editor'`
 
 | Export | Purpose | Source |
 |---|---|---|
@@ -121,7 +121,7 @@ Types only. See [Writing an extension](../guide/extensions).
 
 ## Source positions {#source-map}
 
-`import { … } from '@lyonbot/prosemirror-lossless-markdown/source-map'`
+`import { … } from 'prosemirror-lossless-markdown/source-map'`
 
 | Export | Purpose | Source |
 |---|---|---|
@@ -138,7 +138,7 @@ Types only. See [Writing an extension](../guide/extensions).
 
 ## Annotations {#annotations}
 
-`import { … } from '@lyonbot/prosemirror-lossless-markdown/annotations'`. See the [comments use case](../use-cases/annotations).
+`import { … } from 'prosemirror-lossless-markdown/annotations'`. See the [comments use case](../use-cases/annotations).
 
 | Export | Purpose | Source |
 |---|---|---|

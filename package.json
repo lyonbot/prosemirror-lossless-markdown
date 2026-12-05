@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc -b",
     "changeset": "changeset",
-    "release": "pnpm build && changeset publish"
+    "release": "pnpm build && pnpm publish -r --access public --no-git-checks && changeset tag"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",

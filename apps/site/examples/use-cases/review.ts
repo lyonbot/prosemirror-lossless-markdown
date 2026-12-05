@@ -1,6 +1,6 @@
 import { LineIndex } from '@lyonbot/markdown-cst'
-import type { Bound, Markdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { applyEdits, createSourceMap, diffText, sourceRangeToDoc } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import type { Bound, Markdown } from 'prosemirror-lossless-markdown'
+import { applyEdits, createSourceMap, diffText, sourceRangeToDoc } from 'prosemirror-lossless-markdown/source-map'
 import { type EditorState, Plugin, PluginKey, type Transaction } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { loadSource, markdownKey } from './markdown-state.ts'

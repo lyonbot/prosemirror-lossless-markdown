@@ -1,5 +1,5 @@
-import { type ComponentTarget, componentAt, setComponentAttrs } from '@lyonbot/prosemirror-lossless-markdown/components'
-import { htmlTagAttributes } from '@lyonbot/prosemirror-lossless-markdown/helpers'
+import { type ComponentTarget, componentAt, setComponentAttrs } from 'prosemirror-lossless-markdown/components'
+import { htmlTagAttributes } from 'prosemirror-lossless-markdown/helpers'
 import { Plugin } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 

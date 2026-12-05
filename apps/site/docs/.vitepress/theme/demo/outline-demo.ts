@@ -1,5 +1,5 @@
-import { createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
+import { createMarkdown } from 'prosemirror-lossless-markdown'
+import { gfm } from 'prosemirror-lossless-markdown/gfm'
 import { markdownOf } from '../../../../examples/use-cases/markdown-state.ts'
 import { type Heading, headingAt, jumpTo, outline } from '../../../../examples/use-cases/outline.ts'
 import { outlineSample } from '../../../../examples/use-cases/samples.ts'

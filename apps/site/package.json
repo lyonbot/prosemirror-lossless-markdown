@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@lyonbot/markdown-cst": "workspace:*",
-    "@lyonbot/prosemirror-lossless-markdown": "workspace:*",
+    "prosemirror-lossless-markdown": "workspace:*",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-history": "^1.5.2",
     "prosemirror-keymap": "^1.2.3",

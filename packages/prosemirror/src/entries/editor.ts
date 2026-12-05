@@ -1,5 +1,5 @@
 /**
- * `@lyonbot/prosemirror-lossless-markdown/editor`: ProseMirror editor integration
+ * `prosemirror-lossless-markdown/editor`: ProseMirror editor integration
  * (constraints plugin, bound cache, mark-boundary caret, loading edited source).
  * The only entry besides `./annotations` that depends on prosemirror-view.
  */

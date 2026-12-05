@@ -1,5 +1,5 @@
 /**
- * `@lyonbot/prosemirror-lossless-markdown/annotations`: ranges (comments, lint
+ * `prosemirror-lossless-markdown/annotations`: ranges (comments, lint
  * results, review marks) anchored to the document and its Markdown source through
  * edits on either side, and saved as source offsets.
  */

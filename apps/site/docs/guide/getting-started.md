@@ -1,11 +1,11 @@
 # Getting started
 
-`@lyonbot/prosemirror-lossless-markdown` turns Markdown into a ProseMirror document and back without reformatting it. Use it when the Markdown file is the source of truth (docs in git, notes, READMEs) and a WYSIWYG editor must not produce noisy diffs.
+`prosemirror-lossless-markdown` turns Markdown into a ProseMirror document and back without reformatting it. Use it when the Markdown file is the source of truth (docs in git, notes, READMEs) and a WYSIWYG editor must not produce noisy diffs.
 
 ## Install
 
 ```sh
-pnpm add @lyonbot/prosemirror-lossless-markdown prosemirror-state prosemirror-view
+pnpm add prosemirror-lossless-markdown prosemirror-state prosemirror-view
 ```
 
 ::: warning Early development
@@ -18,13 +18,13 @@ Import from the subpath that holds what you need. The core entry has no `prosemi
 
 | Import from | For |
 |---|---|
-| `@lyonbot/prosemirror-lossless-markdown` | `createMarkdown`, `fromMarkdown` / `toMarkdown`, extension and printer types |
-| `@lyonbot/prosemirror-lossless-markdown/gfm` | `gfm()` and per-feature GFM extensions |
-| `@lyonbot/prosemirror-lossless-markdown/components` | `markComponent`, `atomComponent`, `blockComponent`, `customElements`, `setComponentAttrs` |
-| `@lyonbot/prosemirror-lossless-markdown/helpers` | `codeBlockNode`, low-level `htmlBlockNode` / `htmlInlineNode` / `htmlInlineMark`, tag utilities |
-| `@lyonbot/prosemirror-lossless-markdown/editor` | `markdownConstraints`, `createBoundCache`, `markBoundary`, `replaceFromSource` |
-| `@lyonbot/prosemirror-lossless-markdown/source-map` | `createSourceMap`, range conversion, offsets through `Edit`s |
-| `@lyonbot/prosemirror-lossless-markdown/annotations` | Anchored ranges (comments) and their sidecar format |
+| `prosemirror-lossless-markdown` | `createMarkdown`, `fromMarkdown` / `toMarkdown`, extension and printer types |
+| `prosemirror-lossless-markdown/gfm` | `gfm()` and per-feature GFM extensions |
+| `prosemirror-lossless-markdown/components` | `markComponent`, `atomComponent`, `blockComponent`, `customElements`, `setComponentAttrs` |
+| `prosemirror-lossless-markdown/helpers` | `codeBlockNode`, low-level `htmlBlockNode` / `htmlInlineNode` / `htmlInlineMark`, tag utilities |
+| `prosemirror-lossless-markdown/editor` | `markdownConstraints`, `createBoundCache`, `markBoundary`, `replaceFromSource` |
+| `prosemirror-lossless-markdown/source-map` | `createSourceMap`, range conversion, offsets through `Edit`s |
+| `prosemirror-lossless-markdown/annotations` | Anchored ranges (comments) and their sidecar format |
 
 Full list: [API overview](../reference/api).
 

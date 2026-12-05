@@ -1,6 +1,6 @@
-import { createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { createBoundCache, markdownConstraints, skipConstraintsMeta } from '@lyonbot/prosemirror-lossless-markdown/editor'
-import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
+import { createMarkdown } from 'prosemirror-lossless-markdown'
+import { createBoundCache, markdownConstraints, skipConstraintsMeta } from 'prosemirror-lossless-markdown/editor'
+import { gfm } from 'prosemirror-lossless-markdown/gfm'
 import { history, undo } from 'prosemirror-history'
 import { EditorState, type Transaction } from 'prosemirror-state'
 

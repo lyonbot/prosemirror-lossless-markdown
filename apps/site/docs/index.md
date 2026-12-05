@@ -42,11 +42,11 @@ hero:
 ::: code-group
 
 ```sh [pnpm]
-pnpm add @lyonbot/prosemirror-lossless-markdown prosemirror-state prosemirror-view
+pnpm add prosemirror-lossless-markdown prosemirror-state prosemirror-view
 ```
 
 ```sh [npm]
-npm install @lyonbot/prosemirror-lossless-markdown prosemirror-state prosemirror-view
+npm install prosemirror-lossless-markdown prosemirror-state prosemirror-view
 ```
 
 :::

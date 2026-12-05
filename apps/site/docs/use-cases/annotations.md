@@ -27,7 +27,7 @@ A comment is an **anchor**: an id, a document range and its data. The source ran
 
 <<< @/../examples/use-cases/annotations.ts#plugin
 
-The generic part is `anchorsPlugin` from `@lyonbot/prosemirror-lossless-markdown/annotations` ([`annotations/anchors.ts`](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/packages/prosemirror/src/annotations/anchors.ts)). It handles each kind of transaction differently:
+The generic part is `anchorsPlugin` from `prosemirror-lossless-markdown/annotations` ([`annotations/anchors.ts`](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/packages/prosemirror/src/annotations/anchors.ts)). It handles each kind of transaction differently:
 
 | Transaction | Re-anchoring |
 |---|---|

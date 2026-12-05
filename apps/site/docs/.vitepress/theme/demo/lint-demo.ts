@@ -1,6 +1,6 @@
 import { LineIndex, type LinePosition } from '@lyonbot/markdown-cst'
-import { type Edit, createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
+import { type Edit, createMarkdown } from 'prosemirror-lossless-markdown'
+import { gfm } from 'prosemirror-lossless-markdown/gfm'
 import { TextSelection } from 'prosemirror-state'
 import { type DocProblem, applyFix, lintPlugin, problemsOf } from '../../../../examples/use-cases/lint.ts'
 import { markdownOf } from '../../../../examples/use-cases/markdown-state.ts'

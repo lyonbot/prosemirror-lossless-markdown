@@ -1,6 +1,6 @@
-import type { Bound } from '@lyonbot/prosemirror-lossless-markdown'
-import { type Anchor, type AnchorsState, type RestoreStatus, type StoredAnchor, addAnchor, anchorsPlugin, getAnchors, restoreAnchors, serializeAnchors } from '@lyonbot/prosemirror-lossless-markdown/annotations'
-import { type SourceLocation, createSourceMap, sourceLocator, sourceRangeToDoc } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import type { Bound } from 'prosemirror-lossless-markdown'
+import { type Anchor, type AnchorsState, type RestoreStatus, type StoredAnchor, addAnchor, anchorsPlugin, getAnchors, restoreAnchors, serializeAnchors } from 'prosemirror-lossless-markdown/annotations'
+import { type SourceLocation, createSourceMap, sourceLocator, sourceRangeToDoc } from 'prosemirror-lossless-markdown/source-map'
 import { type EditorState, PluginKey, type Transaction } from 'prosemirror-state'
 import { markdownKey } from './markdown-state.ts'
 

@@ -1,6 +1,6 @@
-import type { Bound, Edit, Markdown, ToMarkdownResult } from '@lyonbot/prosemirror-lossless-markdown'
-import { type BoundCache, type SourceReload, createBoundCache, replaceFromSource, sourceReloadMeta } from '@lyonbot/prosemirror-lossless-markdown/editor'
-import { diffText } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import type { Bound, Edit, Markdown, ToMarkdownResult } from 'prosemirror-lossless-markdown'
+import { type BoundCache, type SourceReload, createBoundCache, replaceFromSource, sourceReloadMeta } from 'prosemirror-lossless-markdown/editor'
+import { diffText } from 'prosemirror-lossless-markdown/source-map'
 import { type EditorState, Plugin, PluginKey, type Transaction } from 'prosemirror-state'
 
 // #region state

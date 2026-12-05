@@ -1,4 +1,4 @@
-import type { Bound } from '@lyonbot/prosemirror-lossless-markdown'
+import type { Bound } from 'prosemirror-lossless-markdown'
 import {
   type Anchor,
   type AnchorsState,
@@ -9,8 +9,8 @@ import {
   getAnchors,
   restoreAnchors,
   serializeAnchors,
-} from '@lyonbot/prosemirror-lossless-markdown/annotations'
-import { type DocRange, type SourceLocation, sourceLocator } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+} from 'prosemirror-lossless-markdown/annotations'
+import { type DocRange, type SourceLocation, sourceLocator } from 'prosemirror-lossless-markdown/source-map'
 import { type EditorState, type Plugin, PluginKey, type Transaction } from 'prosemirror-state'
 import type { CommentMark } from './source-pane.ts'
 

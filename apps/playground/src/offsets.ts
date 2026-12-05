@@ -1,5 +1,5 @@
 import type { ChangeSet, EditorState } from '@codemirror/state'
-import type { Edit } from '@lyonbot/prosemirror-lossless-markdown'
+import type { Edit } from 'prosemirror-lossless-markdown'
 
 /** A 1-based line and column in the source string (UTF-16 units). */
 export interface SourcePosition {

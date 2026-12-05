@@ -1,6 +1,6 @@
 import { LineIndex } from '@lyonbot/markdown-cst'
-import type { Bound } from '@lyonbot/prosemirror-lossless-markdown'
-import type { BlockSource } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import type { Bound } from 'prosemirror-lossless-markdown'
+import type { BlockSource } from 'prosemirror-lossless-markdown/source-map'
 import type { Node } from 'prosemirror-model'
 import { type EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 

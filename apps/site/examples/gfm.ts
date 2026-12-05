@@ -1,6 +1,6 @@
 // #region setup
-import { createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { gfm, gfmStrikethrough, gfmTable, htmlBreaks } from '@lyonbot/prosemirror-lossless-markdown/gfm'
+import { createMarkdown } from 'prosemirror-lossless-markdown'
+import { gfm, gfmStrikethrough, gfmTable, htmlBreaks } from 'prosemirror-lossless-markdown/gfm'
 import { EditorState } from 'prosemirror-state'
 
 // Everything: tables (with <br> line breaks), task lists, strikethrough, autolink literals, footnotes.

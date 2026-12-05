@@ -1,6 +1,6 @@
 import type { Html } from 'mdast'
 // #region extension
-import { type BlockConverter, type BlockPrinter, type MarkdownExtension, createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
+import { type BlockConverter, type BlockPrinter, type MarkdownExtension, createMarkdown } from 'prosemirror-lossless-markdown'
 
 const TOC = /^<!--\s*toc\s*-->$/i
 

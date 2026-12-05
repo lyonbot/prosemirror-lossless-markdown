@@ -1,6 +1,6 @@
 // #region create
-import { createMarkdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { gfm } from '@lyonbot/prosemirror-lossless-markdown/gfm'
+import { createMarkdown } from 'prosemirror-lossless-markdown'
+import { gfm } from 'prosemirror-lossless-markdown/gfm'
 import { EditorState } from 'prosemirror-state'
 
 // One instance configures the schema, the parser and the serialiser together.

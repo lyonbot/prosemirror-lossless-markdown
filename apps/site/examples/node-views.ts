@@ -1,6 +1,6 @@
 // Browser-only examples (need a DOM). Type-checked by `pnpm --filter @lyonbot/site typecheck`.
 // The playground has full versions: apps/playground/src/views/.
-import { type ComponentRender, componentAttrs, markComponent } from '@lyonbot/prosemirror-lossless-markdown/components'
+import { type ComponentRender, componentAttrs, markComponent } from 'prosemirror-lossless-markdown/components'
 import type { NodeViewConstructor } from 'prosemirror-view'
 
 // #region mermaid

@@ -1,5 +1,5 @@
-import type { Bound, Markdown } from '@lyonbot/prosemirror-lossless-markdown'
-import { markdownConstraints } from '@lyonbot/prosemirror-lossless-markdown/editor'
+import type { Bound, Markdown } from 'prosemirror-lossless-markdown'
+import { markdownConstraints } from 'prosemirror-lossless-markdown/editor'
 import { baseKeymap, toggleMark } from 'prosemirror-commands'
 import { history, redo, undo } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'

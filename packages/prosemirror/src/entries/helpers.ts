@@ -1,4 +1,4 @@
-/** `@lyonbot/prosemirror-lossless-markdown/helpers`: extensions that turn fenced code and HTML into dedicated node and mark types, and the tag utilities they share. */
+/** `prosemirror-lossless-markdown/helpers`: extensions that turn fenced code and HTML into dedicated node and mark types, and the tag utilities they share. */
 export { type CodeBlockNodeOptions, codeBlockNode } from '../helpers/code-block-node.ts'
 export { type HtmlBlockNodeOptions, htmlBlockNode } from '../helpers/html-block-node.ts'
 export { type HtmlInlineNodeOptions, htmlInlineNode } from '../helpers/html-inline-node.ts'

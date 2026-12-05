@@ -1,4 +1,4 @@
-import type { DocRange } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import type { DocRange } from 'prosemirror-lossless-markdown/source-map'
 import type { Node } from 'prosemirror-model'
 import { type EditorState, Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'

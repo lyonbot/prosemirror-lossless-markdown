@@ -1,5 +1,5 @@
 /**
- * `@lyonbot/prosemirror-lossless-markdown/components`: one-call declarations
+ * `prosemirror-lossless-markdown/components`: one-call declarations
  * for custom elements written in Markdown (`<x-badge tone="red">beta</x-badge>`),
  * the structural fallback for unregistered ones, and reading / changing their
  * attributes. Low-level helpers: `./helpers`.
