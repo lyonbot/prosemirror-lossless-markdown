@@ -8,7 +8,6 @@
 pnpm add prosemirror-lossless-markdown prosemirror-state prosemirror-view
 ```
 
-
 ### Entry points
 
 Import from the subpath that holds what you need. The core entry has no `prosemirror-view` dependency, so a server or CLI can convert Markdown with only the first row.
