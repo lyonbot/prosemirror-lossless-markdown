@@ -1,4 +1,6 @@
-import type { Mark, Node } from 'prosemirror-model'
+import { normalizeIdentifier } from 'micromark-util-normalize-identifier'
+import type { Mark, Node, Schema } from 'prosemirror-model'
+import type { Bound } from './from-markdown.ts'
 import type { BlockEnv, BlockPrinter, InlinePrinter, InlineStyle, MarkPrinter, PrintContext } from './print-context.ts'
 import { type InlineOptions, printInline } from './print-inline.ts'
 import { semanticEq } from './semantic-eq.ts'
@@ -212,21 +214,87 @@ export function verified<T>(node: Node, ctx: PrintContext, render: (ctx: PrintCo
   return firstAttempt!.out
 }
 
-const definitionSources = new WeakMap<PrintContext['definitions'], string>()
+/**
+ * The document's definitions as Markdown lines, each with the words of its
+ * label as micromark matches labels (`normalizeIdentifier`: whitespace runs
+ * collapsed, case folded by lower- then upper-casing).
+ */
+export interface DefinitionLines {
+  lines: string[]
+  words: string[][]
+  all: string
+}
 
-/** The document's definitions as Markdown lines, for parsing a block out of context. */
-export function definitionLines(ctx: PrintContext): string {
-  let defs = definitionSources.get(ctx.definitions)
+const definitionLineCache = new WeakMap<PrintContext['definitions'], DefinitionLines>()
+
+/** The print context's definitions as lines, built once per context. */
+export function definitionLines(ctx: PrintContext): DefinitionLines {
+  let defs = definitionLineCache.get(ctx.definitions)
   if (defs === undefined) {
-    defs = [...ctx.definitions].map(([id, d]) => `[${id}]: ${linkDestination(d.url)}${linkTitle(d.title)}`).join('\n')
-    definitionSources.set(ctx.definitions, defs)
+    const ids = [...ctx.definitions.keys()]
+    const lines = [...ctx.definitions].map(([id, d]) => `[${id}]: ${linkDestination(d.url)}${linkTitle(d.title)}`)
+    defs = { lines, words: ids.map((id) => normalizeIdentifier(id).split(' ')), all: lines.join('\n') }
+    definitionLineCache.set(ctx.definitions, defs)
   }
   return defs
 }
 
-function reparsesAs(lines: readonly string[], node: Node, ctx: PrintContext): boolean {
+/** Per schema (`resolveConfig` makes one per configuration): the last definitions text checked, and whether it parses as only definitions. */
+const definitionsParseClean = new WeakMap<Schema, { all: string; clean: boolean }>()
+
+function parsesAsDefinitions(defs: DefinitionLines, ctx: PrintContext): boolean {
+  const known = definitionsParseClean.get(ctx.schema)
+  if (known?.all === defs.all) return known.clean
+  const { doc } = ctx.parse(`${defs.all}\n`)
+  let clean = doc.childCount === defs.lines.length
+  doc.forEach((c) => {
+    if (c.type.name !== 'definition') clean = false
+  })
+  definitionsParseClean.set(ctx.schema, { all: defs.all, clean })
+  return clean
+}
+
+/**
+ * Parse `head` out of context: followed by a blank line, the document's
+ * definitions and `tail`, so the references in `head` resolve as in the
+ * document.
+ *
+ * Only the definitions `head` could reference are appended, which keeps
+ * the parse small in documents with many definitions; the verdict of any
+ * check on the result is the same as with all of them:
+ * - A label micromark compares is a slice of `head` with container prefixes
+ *   left out at line starts, tabs as whitespace and NUL as U+FFFD. Case
+ *   folding maps code point by code point (final sigma only differs in the
+ *   lower-case step, which upper-casing undoes), so every word of a matching
+ *   definition's normalised label occurs in `head` folded the same way.
+ *   Definitions failing that test cannot be referenced; they are inert
+ *   blocks after the blank line.
+ * - The first definition is always kept, so the line after the blank line is
+ *   the same as with all definitions: whatever `head` leaves open at its end
+ *   sees the same continuation.
+ * - The full parse is used instead when the kept definitions do not come out
+ *   as the trailing top-level definitions (a block of `head` ran on into
+ *   them), or when the definitions alone do not parse as only definitions (a
+ *   broken one would turn the rest into a paragraph).
+ */
+export function parseWithDefinitions(ctx: PrintContext, head: string, tail = '\n'): Bound {
   const defs = definitionLines(ctx)
-  const doc = ctx.parse(`${lines.join('\n')}\n\n${defs}\n`).doc
+  const full = () => ctx.parse(`${head}\n\n${defs.all}${tail}`)
+  if (defs.lines.length < 2) return full()
+  const folded = head.includes('[') ? head.replaceAll('\0', '\uFFFD').toLowerCase().toUpperCase() : null
+  const kept = defs.lines.filter((_, i) => i === 0 || (folded !== null && defs.words[i]!.every((w) => folded.includes(w))))
+  if (kept.length === defs.lines.length || !parsesAsDefinitions(defs, ctx)) return full()
+  const from = head.length + 2
+  const bound = ctx.parse(`${head}\n\n${kept.join('\n')}${tail}`)
+  const { doc, tree } = bound
+  const first = doc.childCount - kept.length
+  let intact = first >= 0 && tree.children[first]!.from >= from && (first === 0 || tree.children[first - 1]!.from < from)
+  for (let i = Math.max(first, 0); intact && i < doc.childCount; i++) intact = doc.child(i).type.name === 'definition'
+  return intact ? bound : full()
+}
+
+function reparsesAs(lines: readonly string[], node: Node, ctx: PrintContext): boolean {
+  const doc = parseWithDefinitions(ctx, lines.join('\n')).doc
   const blocks: Node[] = []
   doc.forEach((c) => {
     if (c.type.name !== 'definition') blocks.push(c)
