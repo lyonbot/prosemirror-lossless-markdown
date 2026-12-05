@@ -1,6 +1,6 @@
 {
   "name": "prosemirror-lossless-markdown",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "High-fidelity Markdown <-> ProseMirror mapping with source positions",
   "type": "module",
   "sideEffects": false,
