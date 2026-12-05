@@ -36,11 +36,11 @@
   }
 }
 
-/* Home page content below the hero and features. */
+/* Home page sections. The surrounding container (VPHomeContent, .home-playground, .home-features)
+   supplies the horizontal padding, so every section starts at the same left edge. */
 .home-section {
   max-width: 1152px;
   margin: 0 auto;
-  padding: 0 24px;
 }
 .home-section h2 {
   margin: 56px 0 8px;
@@ -53,6 +53,41 @@
   margin: 0 0 8px;
   color: var(--vp-c-text-2);
   font-size: 16px;
+}
+
+/* Emphasis: <mark> is a highlighter stroke over the lower half of the text (hero tagline and
+   doc prose), <u> is a thick brand-colored underline (hero tagline only). */
+.VPHero .tagline mark,
+.vp-doc mark,
+.home-section mark {
+  background: linear-gradient(transparent 55%, color-mix(in srgb, var(--vp-c-brand-1) 18%, transparent) 55%);
+  color: inherit;
+  padding: 0 2px;
+}
+.VPHero .tagline u {
+  text-decoration: underline;
+  text-decoration-color: var(--vp-c-brand-1);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* Home page: the "Try it" demo between the hero and the features. Outer padding
+   matches VPHomeContent so the demo lines up with the sections below. */
+.home-playground {
+  padding: 0 24px 48px;
+}
+@media (min-width: 640px) {
+  .home-playground {
+    padding: 0 48px 56px;
+  }
+}
+@media (min-width: 960px) {
+  .home-playground {
+    padding: 0 64px 64px;
+  }
+}
+.home-playground .home-section h2 {
+  margin-top: 0;
 }
 
 /* Home page: use-case cards. */

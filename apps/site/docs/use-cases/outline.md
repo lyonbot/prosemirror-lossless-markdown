@@ -4,7 +4,7 @@ aside: false
 
 # Outline
 
-A table of contents that updates as you type. Clicking a heading jumps to it in the editor and scrolls the source to the same line. The caret's current section is highlighted in both places.
+**Line numbers and `README.md#L42` links point into the file, so a WYSIWYG editor has to <mark>know which source line each heading sits on</mark>.** This one does: the outline and click-to-jump work in both panes.
 
 **Use it for:** a document outline sidebar, "jump to section", breadcrumbs, or anchor links that show the source line (`README.md#L42`).
 

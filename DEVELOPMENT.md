@@ -34,12 +34,12 @@ The one `Markdown` instance (GFM, a `mermaid` code-block node, components `custo
 | Attribute bar for the component at the selection (declared + written attrs, add / remove; `setComponentAttrs`, works on empty chips, atoms and fallback elements) | `apps/playground/src/views/component-attr-editor.ts` |
 | Caret side at component / link edges and empty chips (`markBoundary`, links listed explicitly; caret and empty-chip styles) | `apps/playground/src/options.ts`, `apps/playground/src/style.css` |
 | Shared attribute editor (textarea) | `apps/playground/src/atom-editor.ts` |
-| Comment sidebar (toolbar "Comments", remembered in `localStorage`; comments saved per sample with `serializeAnchors` and restored with `restoreAnchors` on load, `saveComments` / `loadComments`): `./annotations` anchors highlighted in both panes, cards with doc range and source L:C, orphan state, click to select in both panes; tests `apps/playground/test/comments.test.ts` | logic `apps/playground/src/comments.ts`, sidebar `apps/playground/src/comments-panel.ts`, wiring `#region comments` in `apps/playground/src/main.ts`, CodeMirror highlights `commentField` in `apps/playground/src/source-pane.ts` |
+| Comment sidebar (toolbar "Comments", remembered in `localStorage`; comments saved per sample with `serializeAnchors` and restored with `restoreAnchors` on load, `saveComments` / `loadComments`): `./annotations` anchors highlighted in both panes, cards with doc range and source L:C, orphan state, click to select in both panes, "Copy all" exports plain text `Comment N (Line #a:c-#b:c)` + text (`formatCommentsExport`); tests `apps/playground/test/comments.test.ts` | logic `apps/playground/src/comments.ts`, sidebar `apps/playground/src/comments-panel.ts`, wiring `#region comments` in `apps/playground/src/main.ts`, CodeMirror highlights `commentField` in `apps/playground/src/source-pane.ts` |
 
 ## Documentation site
 
 ```sh
-pnpm --filter @lyonbot/site dev        # VitePress dev server (the /playground/ link 404s here)
+pnpm --filter @lyonbot/site dev        # VitePress dev server; also serves apps/playground with HMR at <base>playground/ (apps/site/docs/.vitepress/playground-dev.ts)
 pnpm --filter @lyonbot/site typecheck  # examples, test, theme TS (not .vue files)
 pnpm --filter @lyonbot/site build      # emit apps/site/docs/.vitepress/dist/
 pnpm --filter @lyonbot/site preview

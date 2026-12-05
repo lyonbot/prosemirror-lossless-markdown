@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { playgroundDevServer } from './playground-dev'
 
 const repo = 'https://github.com/lyonbot/prosemirror-lossless-markdown'
 const base = '/prosemirror-lossless-markdown/'
@@ -13,7 +14,10 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }],
     ['meta', { name: 'theme-color', content: '#7c3aed' }],
   ],
-  // The playground is a separate Vite app copied into `playground/` at deploy time (.github/workflows/pages.yml).
+  // The playground is a separate Vite app, not a VitePress page: copied into `playground/` at deploy time
+  // (.github/workflows/pages.yml) and served there in dev by `playgroundDevServer`. The link checker cannot
+  // see it, and the nav link needs `target: '_self'` so the router does a full page load instead of a
+  // client-side route to a page that does not exist.
   ignoreDeadLinks: [/^\/playground/],
   themeConfig: {
     logo: '/logo.svg',
@@ -73,5 +77,6 @@ export default defineConfig({
   vite: {
     // Workspace packages are consumed as TypeScript source; bundle them for SSR too.
     ssr: { noExternal: ['@lyonbot/prosemirror-lossless-markdown', '@lyonbot/markdown-cst'] },
+    plugins: [playgroundDevServer(base)],
   },
 })

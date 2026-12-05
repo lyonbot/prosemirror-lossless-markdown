@@ -5,7 +5,7 @@ import { applyEdits, diffText } from '@lyonbot/prosemirror-lossless-markdown/sou
 import type { Edit } from '@lyonbot/prosemirror-lossless-markdown'
 import { EditorState } from 'prosemirror-state'
 import { describe, expect, it } from 'vitest'
-import { addComment, commentCards, commentMarks, commentsKey, commentsPlugin, loadComments, saveComments } from '../src/comments.ts'
+import { addComment, commentCards, formatCommentsExport, commentMarks, commentsKey, commentsPlugin, loadComments, saveComments } from '../src/comments.ts'
 import { replaceDoc } from '../src/doc-replace.ts'
 import { OffsetTable, changesToEdits, splitLines } from '../src/offsets.ts'
 import { playgroundOptions } from '../src/options.ts'
@@ -93,6 +93,29 @@ describe('comments through a source reload (the playground path)', () => {
     const cards = commentCards(state, null)
     expect(cards[0]!.source).toBeNull()
     expect(commentMarks(cards, null)).toEqual([])
+  })
+})
+
+describe('comment export', () => {
+  const twoComments = () => {
+    const source = 'alpha\nbeta\n\ngamma\n'
+    const bound = md.fromMarkdown(source)
+    let state = EditorState.create({ doc: bound.doc, plugins: [commentsPlugin()] })
+    // Paragraph 1 spans pos 1..11 ("alpha\nbeta"), paragraph 2 starts after it.
+    state = state.apply(addComment(state, { from: 1, to: 6 }, 'first')!)
+    state = state.apply(addComment(state, { from: 1, to: state.doc.firstChild!.nodeSize - 1 }, 'multi\nline')!)
+    return { state, bound }
+  }
+
+  it('numbers comments in document order with their source line:column span, text on the next line', () => {
+    const { state, bound } = twoComments()
+    const out = formatCommentsExport(commentCards(state, bound))
+    expect(out).toMatch(/^Comment 1 \(Line #1:1-#1:6\)\nfirst\n\nComment 2 \(Line #1:1-#2:5\)\nmulti\nline$/)
+  })
+
+  it('without a source location the line is unknown; orphans are labelled', () => {
+    const { state } = twoComments()
+    expect(formatCommentsExport(commentCards(state, null))).toContain('Comment 1 (Line unknown)\nfirst')
   })
 })
 
