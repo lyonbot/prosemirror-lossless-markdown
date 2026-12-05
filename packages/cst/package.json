@@ -1,6 +1,6 @@
 {
   "name": "@lyonbot/markdown-cst",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Lossless concrete syntax tree for Markdown, built on micromark events",
   "type": "module",
   "sideEffects": false,
@@ -11,6 +11,7 @@
     }
   },
   "publishConfig": {
+    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/src/index.d.ts",
@@ -25,6 +26,22 @@
     "build": "tsc -p ."
   },
   "license": "MIT",
+  "keywords": [
+    "markdown",
+    "cst",
+    "lossless",
+    "micromark",
+    "gfm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lyonbot/prosemirror-lossless-markdown.git",
+    "directory": "packages/cst"
+  },
+  "homepage": "https://lyonbot.github.io/prosemirror-lossless-markdown/",
+  "bugs": {
+    "url": "https://github.com/lyonbot/prosemirror-lossless-markdown/issues"
+  },
   "dependencies": {
     "micromark": "^4.0.3",
     "micromark-extension-gfm": "^3.0.0",

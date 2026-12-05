@@ -1,6 +1,6 @@
 # Status and follow-ups
 
-Snapshot as of 2026-12-01, commit `e053cfc`. Read this first when picking the project up in a new
+Snapshot as of 2026-12-05, `main` at `6904051`. Read this first when picking the project up in a new
 session. Architecture and reasons live in the ADRs; file-level index lives in `DEVELOPMENT.md`.
 
 ## Where things stand
@@ -19,11 +19,11 @@ session. Architecture and reasons live in the ADRs; file-level index lives in `D
 | Subpath entry points (`.`, `./gfm`, `./helpers`, `./components`, `./editor`, `./source-map`, `./annotations`; ADR 0004) | done; dist smoke-tested in CI | `packages/prosemirror/package.json`, `src/entries/` |
 | Annotations (`anchorsPlugin`, sidecar save / restore) and source-edit helpers (`diffText`, `mapOffset`, range conversion, `replaceFromSource`) | done, promoted from the site example | `packages/prosemirror/src/annotations/`, `source-edits.ts`, `source-range.ts`, `source-reload.ts` |
 | Playground | done (comment sidebar on `./annotations`, comments saved per sample in `localStorage`) | `apps/playground/src/main.ts`, options in `src/options.ts`, comments `src/comments.ts` |
-| Documentation site (VitePress, tested examples, live demo) | done, not yet deployed | `apps/site/docs/index.md`, examples `apps/site/examples/` |
-| Release tooling, CI, npm publish | **not started** | — |
+| Documentation site (VitePress, tested examples, live demo) | done, deployed to GitHub Pages | `apps/site/docs/index.md`, examples `apps/site/examples/` |
+| CI, Pages deploy | done | `.github/workflows/` |
+| npm publish | packages versioned `1.0.0` with `publishConfig.access: public`; not yet published; Changesets + release workflow added (needs `NPM_TOKEN` secret) | `packages/*/package.json` |
 
-- Tests: `pnpm test` → 17066 passing; `pnpm typecheck` clean; playground has its own `typecheck`.
-- Working tree clean; nothing pushed (no remote configured).
+- Tests: `pnpm test` → 21255 passing; `pnpm typecheck` clean; playground and site have their own `typecheck`.
 - Decisions: `docs/adr/0001` (CST + source patching), `0002` (extensions), `0003` (constraints
   plugin, list tightness from source).
 
@@ -126,12 +126,10 @@ subagent's report, not independently reproduced.
 - Components: a `customElements()` pair nested in another fallback mark stays raw; components have
   no insert helper (create marks with the type's default `open`, which satisfies the selector; a
   predicate `match` falls back to `<span>` / `<div>`).
-- `prosemirror-view` is a regular dependency although only `./editor` and `./annotations` use it;
-  making it an optional peer dependency is a publish-time decision.
 
 ### Release and repo hygiene
-- Add changesets, CI (test + typecheck + playground typecheck), and a build check of the
-  `publishConfig` exports (`dist/src/...`); nothing has been built for publishing yet.
+- Publish with `pnpm publish` (not `npm publish`): only pnpm rewrites `workspace:*` and `publishConfig.exports`. Publish `@lyonbot/markdown-cst` first.
+- Releasing: see `DEVELOPMENT.md` (Releasing). CI already builds and smoke-tests the `publishConfig` exports (`dist/src/...`).
 - Commit `eb1c5e2` was made after a test run that timed out under heavy machine load; `af8a11c`
   raises the fuzz time floor. `eb1c5e2` alone can time out on a loaded machine.
 - Seeded fuzz suites take ≈ 15–20 s of the test run; deeper runs via `FUZZ_RUNS`,

@@ -41,7 +41,7 @@ const cache = createBoundCache(md, bound)
 const { markdown, faithful, edits } = cache.toMarkdown(state.doc)
 ```
 
-Not published to npm yet (early development). Full walkthrough: [Getting started](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/getting-started).
+Install: `pnpm add @lyonbot/prosemirror-lossless-markdown prosemirror-state prosemirror-view`. Full walkthrough: [Getting started](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/getting-started).
 
 ### Entry points
 

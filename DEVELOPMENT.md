@@ -49,6 +49,13 @@ pnpm --filter @lyonbot/site preview
 - Guide code is imported from `apps/site/examples/*.ts` with `<<< @/../examples/<file>.ts#<region>`; `apps/site/test/examples.test.ts` runs them and asserts what the guides claim (part of the root `pnpm test`). Use-case pages (`docs/use-cases/`) embed `examples/use-cases/*.ts`, asserted by `test/use-cases.test.ts`; they build on the library's `./annotations`, `./source-map` and `./editor` entries (tested in `packages/prosemirror/test`). Change an example → update the test and the prose together.
 - Deployment (`.github/workflows/pages.yml`): site at the Pages root, `apps/playground/dist` copied to `playground/`.
 
+## Releasing
+
+- Versioning and changelogs: [Changesets](.changeset/config.json). A user-visible change to `packages/*` ships with a changeset (`pnpm changeset`).
+- Publishing: [`.github/workflows/release.yml`](.github/workflows/release.yml) opens a "version packages" PR on `main`; merging it runs `pnpm release` (`pnpm build && changeset publish`). Needs the `NPM_TOKEN` repo secret and "Allow GitHub Actions to create and approve pull requests".
+- Publish through pnpm only: it rewrites `workspace:*` and `publishConfig.exports`; `npm publish` would ship the TS-source `exports`.
+- `prosemirror-model` is a required peer of `packages/prosemirror`; `-state`, `-transform`, `-view` are optional peers (only `./editor`, `./components`, `./annotations` import them; the core entry never imports `-view`).
+
 ## Layout
 
 | Path | Contents |

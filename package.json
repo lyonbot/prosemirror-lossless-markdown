@@ -10,9 +10,12 @@
     "build": "pnpm -r --filter './packages/*' run build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "changeset": "changeset",
+    "release": "pnpm build && changeset publish"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.1.0",
     "@types/node": "^26.6.11",
     "fast-check": "^4.11.0",
     "typescript": "^7.0.2",
