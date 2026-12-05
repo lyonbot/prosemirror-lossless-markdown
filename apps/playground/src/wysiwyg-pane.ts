@@ -15,6 +15,19 @@ import type { Range } from './range.ts'
 const secondaryKey = new PluginKey<Range | null>('secondaryCaret')
 
 /**
+ * A source offset in a cell's padding maps to the row, between cells (a block boundary).
+ * Cells sit side by side, so a block-gap bar there is meaningless: draw the caret at the start
+ * of the following cell, or at the end of the previous one past the last cell.
+ */
+function snapIntoCell(doc: Node, pos: number): number {
+  const $pos = doc.resolve(pos)
+  if ($pos.parent.type.spec.tableRole !== 'row') return pos
+  if ($pos.nodeAfter) return pos + 1
+  if ($pos.nodeBefore) return pos - 1
+  return pos
+}
+
+/**
  * Draws the secondary caret / range. Driven only by `tr.setMeta(secondaryKey, Range | null)`;
  * never touches the real selection. Dropped when the document changes under it.
  */
@@ -34,7 +47,7 @@ const secondaryPlugin = new Plugin<Range | null>({
       if (!range) return null
       const size = state.doc.content.size
       const from = Math.min(range.from, size)
-      const to = Math.min(range.to, size)
+      const to = snapIntoCell(state.doc, Math.min(range.to, size))
       // Between blocks a widget becomes its own block; draw it as a zero-height horizontal bar so
       // it never adds a line or shifts the layout the caret is pointing into.
       const between = !state.doc.resolve(to).parent.inlineContent
@@ -75,6 +88,17 @@ function inputRulesPlugin({ nodes }: Schema): Plugin {
       ),
     ],
   })
+}
+
+/** Alt+click on a link opens it in a new tab; a plain click only places the caret, so links stay editable. */
+export function openLinkOnAltClick(event: Event): boolean {
+  const e = event as MouseEvent
+  if (!e.altKey || e.button !== 0) return false
+  const link = (e.target as Element | null)?.closest?.('a[href]')
+  if (!link) return false
+  window.open(link.getAttribute('href')!, '_blank', 'noopener,noreferrer')
+  e.preventDefault()
+  return true
 }
 
 /** Options of {@link createWysiwygPane}: the seam for table editing and user-registered node views. */
@@ -152,6 +176,7 @@ export function createWysiwygPane({ parent, schema, doc, nodeViews = {}, plugins
       if (docChanged || tr.selectionSet) onUpdate({ docChanged, fromUser: transactions.some((t) => t.docChanged && !t.getMeta(externalMeta)) })
     },
     handleDOMEvents: {
+      click: (_view, event) => openLinkOnAltClick(event),
       focus: () => void onUpdate({ docChanged: false, fromUser: false }),
       blur: () => void onUpdate({ docChanged: false, fromUser: false }),
     },

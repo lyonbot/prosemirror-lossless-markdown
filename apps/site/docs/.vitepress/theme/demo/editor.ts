@@ -41,6 +41,17 @@ export const taskItemView: NodeViewConstructor = (initial, view, getPos) => {
   }
 }
 
+/** Alt+click on a link opens it in a new tab; a plain click only places the caret, so links stay editable. */
+export function openLinkOnAltClick(event: Event): boolean {
+  const e = event as MouseEvent
+  if (!e.altKey || e.button !== 0) return false
+  const link = (e.target as Element | null)?.closest?.('a[href]')
+  if (!link) return false
+  window.open(link.getAttribute('href')!, '_blank', 'noopener,noreferrer')
+  e.preventDefault()
+  return true
+}
+
 export interface DemoEditorOptions {
   md: Markdown
   source: string
@@ -87,6 +98,7 @@ export function mountEditor(parent: HTMLElement, options: DemoEditorOptions): De
   const view: EditorView = new EditorView(parent, {
     state: EditorState.create({ doc: bound.doc, plugins }),
     nodeViews: { list_item: taskItemView },
+    handleDOMEvents: { click: (_view, event) => openLinkOnAltClick(event) },
     dispatchTransaction(tr) {
       const t0 = performance.now()
       // Plugins (markdownConstraints) may append document changes to any transaction.

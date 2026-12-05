@@ -1,8 +1,22 @@
 import type { DocRange } from '@lyonbot/prosemirror-lossless-markdown/source-map'
+import type { Node } from 'prosemirror-model'
 import { type EditorState, Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
 
 const ghostKey = new PluginKey<DocRange | null>('ghostCaret')
+
+/**
+ * A source offset in a cell's padding maps to the row, between cells (a block boundary).
+ * Cells sit side by side, so a block-gap bar there is meaningless: draw the caret at the start
+ * of the following cell, or at the end of the previous one past the last cell.
+ */
+function snapIntoCell(doc: Node, pos: number): number {
+  const $pos = doc.resolve(pos)
+  if ($pos.parent.type.spec.tableRole !== 'row') return pos
+  if ($pos.nodeAfter) return pos + 1
+  if ($pos.nodeBefore) return pos - 1
+  return pos
+}
 
 /**
  * Draws a "ghost" caret / range mirroring the other pane's selection. Driven only
@@ -26,7 +40,7 @@ export function ghostCaretPlugin(): Plugin<DocRange | null> {
         if (!range) return null
         const size = state.doc.content.size
         const from = Math.min(range.from, size)
-        const to = Math.min(range.to, size)
+        const to = snapIntoCell(state.doc, Math.min(range.to, size))
         // Between blocks a widget becomes its own block: draw it as a zero-height bar so it
         // never adds a line or shifts the layout it points into.
         const between = !state.doc.resolve(to).parent.inlineContent
