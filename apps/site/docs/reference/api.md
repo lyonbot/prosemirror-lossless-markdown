@@ -156,6 +156,7 @@ The lossless concrete syntax tree underneath ([`index.ts`](https://github.com/ly
 | Export | Purpose |
 |---|---|
 | `parse(source, options?)` | Source → `CstDocument` whose leaves tile the source. `print(parse(s)) === s`. |
+| `tokenize(source, options?)`, `fromEvents(source, events)` | The two halves of `parse`: micromark events, then the tree. `fromEvents` leaves the events untouched, so another consumer (an mdast compiler) can reuse them. |
 | `print(doc)` | CST → source. |
 | `LineIndex` | Offset ⇄ 1-based `{ line, column }` (`positionAt`, `offsetAt`, `lineRange`, `lineCount`). |
 | `walk`, `leaves`, `nodeAt` | Tree traversal helpers. |
