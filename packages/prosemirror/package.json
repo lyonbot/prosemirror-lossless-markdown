@@ -73,7 +73,8 @@
     "skills"
   ],
   "scripts": {
-    "build": "tsc -p ."
+    "build": "tsc -p .",
+    "bench": "node --import ./bench/parse-counter.ts bench/edit-large.ts"
   },
   "license": "MIT",
   "keywords": [
@@ -104,12 +105,17 @@
     "mdast-util-gfm-strikethrough": "^2.0.1",
     "mdast-util-gfm-table": "^2.0.1",
     "mdast-util-gfm-task-list-item": "^2.0.1",
+    "mdast-util-to-string": "^4.0.0",
     "micromark-extension-gfm-autolink-literal": "^2.1.0",
     "micromark-extension-gfm-footnote": "^2.1.0",
     "micromark-extension-gfm-strikethrough": "^2.1.0",
     "micromark-extension-gfm-table": "^2.1.2",
     "micromark-extension-gfm-task-list-item": "^2.1.0",
-    "micromark-util-normalize-identifier": "^2.0.1"
+    "micromark-util-decode-numeric-character-reference": "^2.0.2",
+    "micromark-util-decode-string": "^2.0.1",
+    "micromark-util-normalize-identifier": "^2.0.1",
+    "micromark-util-types": "^2.0.3",
+    "unist-util-stringify-position": "^4.0.0"
   },
   "peerDependencies": {
     "prosemirror-model": "^1.25.13",

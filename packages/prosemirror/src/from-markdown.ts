@@ -1,11 +1,10 @@
-import { parse } from '@lyonbot/markdown-cst'
-import type { Root } from 'mdast'
-import { fromMarkdown as parseMdast } from 'mdast-util-from-markdown'
+import { fromEvents, tokenize } from '@lyonbot/markdown-cst'
 import type { Node } from 'prosemirror-model'
 import { convertContainerContent } from './blocks.ts'
 import type { Config } from './config.ts'
 import { createContext } from './context.ts'
 import type { BlockSource, Diagnostic } from './source-tree.ts'
+import { compiler } from './vendor/mdast-compiler.ts'
 
 /**
  * A document bound to the Markdown source it was parsed from.
@@ -31,8 +30,11 @@ export interface Bound {
  */
 export function parseMarkdown(source: string, config: Config): Bound {
   const { schema } = config
-  const cst = parse(source, { extensions: config.micromark })
-  const mdast: Root = parseMdast(source, { extensions: config.micromark, mdastExtensions: config.mdast })
+  // One micromark pass feeds both trees. The CST is built first: the mdast
+  // compiler splices list items into the event list and retypes line endings.
+  const events = tokenize(source, { extensions: config.micromark })
+  const cst = fromEvents(source, events)
+  const mdast = compiler({ mdastExtensions: config.mdast })(events)
   const ctx = createContext(source, schema, cst, mdast, config)
   const children = convertContainerContent(mdast.children, ctx, 0)
   const doc = schema.nodes.doc!.create(null, children.map((c) => c.node))

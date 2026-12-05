@@ -7,6 +7,7 @@ pnpm install
 pnpm test        # vitest, all packages
 pnpm typecheck   # tsc -b
 pnpm build       # emit dist/ for publishable packages
+pnpm bench       # editing benchmark on large documents (packages/prosemirror/bench/edit-large.ts)
 ```
 
 Deeper property runs: `FUZZ_RUNS=50000` (parse invariants), `PATCH_FUZZ_RUNS=5000 PATCH_FUZZ_SEED=<n>` (random edits, plain and through `markdownConstraints` in `patch-fuzz-constraints.test.ts`; add `PATCH_FUZZ_VERBOSE=1` for unfaithful and non-local cases), `LOCALITY_VERBOSE=1` (single-character edit sites that are not one-character insertions). Each runs for the CommonMark and the GFM configuration; select one with `-t gfm` / `-t commonmark`.
@@ -60,7 +61,7 @@ pnpm --filter @lyonbot/site preview
 
 | Path | Contents |
 |---|---|
-| `packages/cst` | micromark events → lossless tree (`src/parse.ts`), printing (`src/print.ts`), tree helpers (`src/traverse.ts`), offset ↔ line/column (`src/line-index.ts`) |
+| `packages/cst` | micromark events → lossless tree (`src/parse.ts`: `tokenize` + `fromEvents`, `parse` = both), printing (`src/print.ts`), tree helpers (`src/traverse.ts`), offset ↔ line/column (`src/line-index.ts`) |
 | `packages/prosemirror` | ProseMirror binding; `package.json` `exports` (workspace: TS source) and `publishConfig.exports` (dist) list one entry per subpath ([ADR 0004](docs/adr/0004-subpath-exports.md)) |
 | `packages/prosemirror/src/index.ts` | core entry `.`: configuration, conversion, extension and printer types; must not import `prosemirror-view` (checked by the dist smoke step in `.github/workflows/ci.yml`) |
 | `packages/prosemirror/src/entries/` | subpath entries: `gfm.ts`, `helpers.ts`, `components.ts`, `editor.ts`, `source-map.ts`, `annotations.ts` (re-exports only) |
@@ -70,7 +71,8 @@ pnpm --filter @lyonbot/site preview
 | `packages/prosemirror/src/commonmark.ts` | CommonMark as the built-in first extension (containers' patching behaviour) |
 | `packages/prosemirror/src/schema.ts` | CommonMark node and mark specs; style-hint attrs (`styleAttrs`) |
 | `packages/prosemirror/src/semantic-eq.ts` | `semanticEq`: document equality ignoring style hints and empty paragraphs |
-| `packages/prosemirror/src/from-markdown.ts` | parse with a configuration: source → `Bound` (doc + SourceTree + diagnostics) |
+| `packages/prosemirror/src/from-markdown.ts` | parse with a configuration: source → `Bound` (doc + SourceTree + diagnostics); one micromark pass feeds the CST and the mdast compiler ([ADR 0006](docs/adr/0006-one-micromark-pass.md)) |
+| `packages/prosemirror/src/vendor/mdast-compiler.ts` | vendored `mdast-util-from-markdown` compiler (events → mdast), MIT notice in the file; `test/mdast-compiler.test.ts` checks it against the package |
 | `packages/prosemirror/src/source-tree.ts` | SourceTree data types (block ranges, inline segments, mark spans) |
 | `packages/prosemirror/src/context.ts` | per-conversion state: CST index, token slices, definitions, handler tables |
 | `packages/prosemirror/src/blocks.ts` | mdast flow node → block converters |
@@ -91,7 +93,7 @@ pnpm --filter @lyonbot/site preview
 | `packages/prosemirror/src/patch-reuse.ts` | splits and joins patched by moving existing source (separator insertion / gap deletion) |
 | `packages/prosemirror/src/rebind.ts` | SourceTree for an edited doc from the re-parse; empty paragraph placement |
 | `packages/prosemirror/src/print-context.ts` | printer handler tables (`Printers`), block environment, print context |
-| `packages/prosemirror/src/print-block.ts` | default block / inline-atom / mark printers, sibling separators, local re-parse check |
+| `packages/prosemirror/src/print-block.ts` | default block / inline-atom / mark printers, sibling separators, local re-parse check (`parseWithDefinitions`: appends only the definitions a snippet could reference; tests `test/print-definitions.test.ts`) |
 | `packages/prosemirror/src/print-inline.ts` | inline printing: mark nesting, emphasis flanking, context-sensitive escaping |
 | `packages/prosemirror/src/syntax.ts` | CommonMark syntax predicates and formatters (destinations, titles, columns, line endings) |
 | `packages/prosemirror/src/helpers/` | `codeBlockNode`, `htmlBlockNode`: atom nodes; `htmlInlineNode` (`html-inline-node.ts`): inline atom; `htmlInlineMark` (`html-inline-mark.ts`): paired element as a mark over editable content, empty pair as a `${name}_empty` atom (both inline helpers also use conversion internals); both merge paired tags with the mdast transform in `html-inline-pairs.ts`; `match` selectors (`tag-match.ts`), tag attribute read / minimal write (`tag-attributes.ts`), the `htmlElement` spec field and claim registries the fallback consults (`html-element.ts`) |
@@ -101,6 +103,7 @@ pnpm --filter @lyonbot/site preview
 | `packages/prosemirror/src/gfm/html-break.ts` | inline `<br>` as `hard_break` (style hint keeps the spelling) |
 | `packages/prosemirror/test/suites/` | property suites parameterised by a configured instance; `*.test.ts` run them for CommonMark and GFM with per-instance skip-lists |
 | `packages/prosemirror/skills/` | Agent Skill shipped in the npm tarball (`files` in `package.json`): `prosemirror-lossless-markdown/SKILL.md` plus `references/`. Its `ts` code blocks are type-checked against the package by `test/skill-snippets.test.ts` (they may import only the package's dependencies and devDependencies, hence `prosemirror-commands` / `-keymap` / `-schema-list` there); frontmatter `metadata.derived-from` lists the docs and sources it summarises, so recheck the skill when those change |
+| `packages/prosemirror/bench/` | `edit-large.ts`: per-keystroke `toMarkdown` / constraints / source-map timings on generated 10k–500k documents, outputs checked faithful (env knobs in its header); `parse-counter.ts`: load hook counting the parses `toMarkdown` runs |
 | `packages/prosemirror/test/split-join.test.ts` | property: splitting a corpus paragraph inside a word and joining it back restores the source |
 | `apps/playground` | private Vite app: CodeMirror source pane ⇄ ProseMirror pane with caret sync, diff view, comment sidebar, component attribute bar; entry `src/main.ts`, serialiser adapter `src/sync.ts`, the configured `Markdown` instance, node views and plugins in `src/options.ts` |
 | `apps/site` | private VitePress documentation site: guides `docs/guide/`, use cases `docs/use-cases/` (code `examples/use-cases/`), API overview `docs/reference/api.md`, tested examples `examples/`, live demos `docs/.vitepress/theme/` |

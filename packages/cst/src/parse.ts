@@ -1,5 +1,5 @@
 import { parse as createParser, postprocess, preprocess } from 'micromark'
-import type { Extension } from 'micromark-util-types'
+import type { Event, Extension } from 'micromark-util-types'
 import { type CstDocument, type CstNode, SyntheticType } from './node.ts'
 
 export interface ParseOptions {
@@ -9,12 +9,28 @@ export interface ParseOptions {
 
 /** Parse Markdown into a lossless concrete syntax tree. */
 export function parse(source: string, options: ParseOptions = {}): CstDocument {
-  const events = postprocess(
+  return fromEvents(source, tokenize(source, options))
+}
+
+/**
+ * The complete micromark event list for `source` (preprocessed, tokenized,
+ * postprocessed): what {@link parse} builds its tree from.
+ */
+export function tokenize(source: string, options: ParseOptions = {}): Event[] {
+  return postprocess(
     createParser({ extensions: options.extensions ?? [] })
       .document()
       .write(preprocess()(source, undefined, true)),
   )
+}
 
+/**
+ * Build the tree from `events`, the result of {@link tokenize} for the same
+ * `source`. Reads token types and offsets only and leaves `events` untouched,
+ * so the same list can be handed afterwards to a consumer that rewrites it in
+ * place (the mdast compiler does), saving a second tokenization.
+ */
+export function fromEvents(source: string, events: readonly Event[]): CstDocument {
   const root: CstNode = { type: SyntheticType.document, start: 0, end: source.length, children: [] }
   const stack: CstNode[] = [root]
 
