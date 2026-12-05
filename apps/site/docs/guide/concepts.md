@@ -72,4 +72,3 @@ Some documents that ordinary typing produces have no Markdown spelling, for exam
 
 - `faithful: false` documents exist: table cells with spans, a table without its header row, a hard break at the very end of a paragraph. The constraints plugin removes the common ones.
 - Serialising costs a re-parse for verification. Early measurements put both directions at a few hundred milliseconds for a 100k-character file, so debounce while typing ([measurements](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/docs/status-and-follow-ups.md#measured-results)).
-- Early development: APIs may change before the first release.
