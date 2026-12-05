@@ -19,6 +19,14 @@
 
 The `[ ]` marker is syntax that sits between the list marker and the content, so changing `checked` patches one character. To render a clickable checkbox, use a node view on `list_item`. The [site demos](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/apps/site/docs/.vitepress/theme/demo/editor.ts) and the [playground](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/apps/playground/src/views/task-item-view.ts) both have one.
 
+## Lists: Enter and Tab
+
+`baseKeymap` alone makes Enter add a paragraph inside the item. Bind the `prosemirror-schema-list` commands to `md.schema.nodes.list_item`:
+
+<<< @/../examples/gfm.ts#list-keys
+
+Plain `splitListItem` copies the item's attrs, so Enter after `- [x] ship` would start another ticked item. Structural list edits (the list turning loose, sinking an item) may reprint neighbouring items canonically; the result stays faithful.
+
 ## Tables: cell by cell
 
 <<< @/../examples/gfm.ts#cell

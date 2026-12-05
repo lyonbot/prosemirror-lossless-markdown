@@ -85,6 +85,11 @@ subagent's report, not independently reproduced.
   lines (`packages/prosemirror/src/helpers/code-block-node.ts`).
 - Deleting a table's header row reprints the row promoted to header
   (`packages/prosemirror/src/gfm/table-patch.ts`).
+- Structural list edits reprint unchanged item text canonically (faithful, but entities and escapes
+  are lost): a tight list turning loose (new paragraph in an item) reprints every following item at
+  escalation `block` although `fixListGaps` (`patch.ts`) is meant to keep them; sinking an item or
+  splitting at an item's start reprints the moved item (`- two &mdash;` → `- two —`). Repro: GFM,
+  `- one\n- two &mdash; x\n- three &amp;\n`, `splitBlock` after "one", type `para`.
 - Split reuse relies on verification when a container prefix is wider than canonical
   (`patch-reuse.ts`).
 - Character-level inline diff gives up above 500 edit steps and treats the region as one hunk.

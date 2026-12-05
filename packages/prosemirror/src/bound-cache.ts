@@ -31,11 +31,19 @@ export interface BoundCache {
    * to a re-parse of its output, not to `doc`.
    */
   toMarkdown(doc: Node): ToMarkdownResult
-  /** Remember `bound` as the most recent (e.g. the result of `fromMarkdown` when loading a source). */
+  /**
+   * Remember `bound` as the most recent (e.g. the result of `fromMarkdown` or
+   * `replaceFromSource` when loading a source). After an undoable reload, keep
+   * the other bounds: undoing it returns to documents bound to the old source.
+   */
   remember(bound: Bound): void
   /** The most recently used or remembered bound. */
   readonly latest: Bound | undefined
-  /** Forget every bound. */
+  /**
+   * Forget every bound, e.g. when the editor switches to another file with a
+   * fresh history. Not after an undoable reload: a document the editor undoes
+   * to would then be patched against the new source and printed canonically.
+   */
   clear(): void
 }
 

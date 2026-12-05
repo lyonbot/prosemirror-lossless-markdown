@@ -22,7 +22,7 @@ The playground's loop, reduced:
 
 | Event | Action |
 |---|---|
-| File or source pane changed | Debounce, then `bound = md.fromMarkdown(text)`, `cache.clear()`, `cache.remember(bound)`, replace the editor doc with `skipConstraintsMeta`. |
+| File or source pane changed | Debounce, then `bound = md.fromMarkdown(text)`, `cache.clear()`, `cache.remember(bound)`, replace the editor doc with `skipConstraintsMeta` and `addToHistory: false`. For an undoable reload use `replaceFromSource` and skip `clear()` ([why](./editor#reloading-edited-source)). |
 | Editor changed | Debounce, then `res = cache.toMarkdown(doc)` and write `changesFor(buffer, res)` to the buffer. Set `bound = res.bound`. |
 | Focus moves to the other side | Flush the pending conversion first, so neither side discards the other's edit. |
 | Caret moved | If `buffer === bound.source` and the doc equals `bound.doc`, mirror the caret through the [source map](./source-positions). |

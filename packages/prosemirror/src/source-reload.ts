@@ -1,6 +1,7 @@
 import { type EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { skipConstraintsMeta } from './constraints.ts'
 import type { Markdown } from './create-markdown.ts'
+import type { BoundCache } from './bound-cache.ts'
 import type { Bound } from './from-markdown.ts'
 import type { Edit } from './patch-inline.ts'
 import { diffText, mapOffset } from './source-edits.ts'
@@ -30,6 +31,8 @@ export interface SourceReload {
  * leaves the parsed document alone, and the transaction carries
  * {@link sourceReloadMeta}. `edits` defaults to `diffText(before.source, text)`;
  * pass the exact changes when known (several edits since the last reload).
+ * With a {@link BoundCache}, `remember` the returned `bound` without `clear()`,
+ * so undoing the reload gives back the old source's bytes.
  */
 export function replaceFromSource(state: EditorState, md: Markdown, before: Bound, text: string, edits?: readonly Edit[]): { tr: Transaction; bound: Bound } {
   const after = md.fromMarkdown(text)

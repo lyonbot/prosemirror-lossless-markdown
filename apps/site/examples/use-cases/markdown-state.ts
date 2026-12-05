@@ -35,7 +35,7 @@ export function markdownSource(md: Markdown, initial: Bound): Plugin<MarkdownSta
       apply(tr, prev) {
         const reload = tr.getMeta(sourceReloadMeta) as SourceReload | undefined
         if (reload) {
-          prev.cache.clear()
+          // No clear(): the reload is undoable, and undo returns to documents bound to the old source.
           prev.cache.remember(reload.after)
           return { ...prev, bound: reload.after, inSync: true, origin: 'source', change: reload.edits[0] ?? null, result: null }
         }

@@ -43,6 +43,7 @@ export default defineConfig({
           { text: 'GitHub Flavored Markdown', link: '/guide/gfm' },
           { text: 'Source positions', link: '/guide/source-positions' },
           { text: 'Recipes', link: '/guide/recipes' },
+          { text: 'Use with AI agents', link: '/guide/ai-agents' },
         ],
       },
       {
