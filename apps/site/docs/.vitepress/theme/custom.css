@@ -1,39 +1,121 @@
+/* Cloud: quiet neutral surfaces, ink-colored accents, small radii and a clean sans serif.
+   Color is reserved for meaning (insertions, warnings, annotations), not decoration. */
 :root {
-  --vp-c-brand-1: #7c3aed;
-  --vp-c-brand-2: #8b5cf6;
-  --vp-c-brand-3: #a78bfa;
-  --vp-c-brand-soft: rgba(124, 58, 237, 0.14);
+  --vp-font-family-base: 'Geist', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --vp-font-family-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* White button text needs >= 4.5:1 in every state, so hover and active go darker, not lighter. */
+  /* Light, airy grays with a hint of cool sky. */
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-alt: #f7f8fa;
+  --vp-c-bg-soft: #f4f5f7;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-divider: #e7e9ee;
+  --vp-c-border: #dfe2e8;
+  --vp-c-gutter: #eef0f3;
+  --vp-c-text-1: #1b1d22;
+  --vp-c-text-2: #5b616e;
+  --vp-c-text-3: #8a909c;
+
+  /* Accent is ink, not a hue. */
+  --vp-c-brand-1: #1f2937;
+  --vp-c-brand-2: #374151;
+  --vp-c-brand-3: #4b5563;
+  --vp-c-brand-soft: rgba(100, 116, 139, 0.12);
+
+  --vp-button-brand-border: transparent;
   --vp-button-brand-text: #ffffff;
   --vp-button-brand-hover-text: #ffffff;
   --vp-button-brand-active-text: #ffffff;
-  --vp-button-brand-bg: #7c3aed;
-  --vp-button-brand-hover-bg: #6d28d9;
-  --vp-button-brand-active-bg: #5b21b6;
+  --vp-button-brand-bg: #1f2937;
+  --vp-button-brand-hover-bg: #374151;
+  --vp-button-brand-active-bg: #111827;
+  --vp-button-alt-bg: #f1f2f5;
+  --vp-button-alt-hover-bg: #e8eaee;
 
-  --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(120deg, #7c3aed 10%, #06b6d4 90%);
-  --vp-home-hero-image-background-image: linear-gradient(-45deg, #8b5cf6 40%, #06b6d4 60%);
-  --vp-home-hero-image-filter: blur(56px);
+  --vp-home-hero-name-color: var(--vp-c-text-1);
+  --vp-home-hero-name-background: none;
+  /* A soft cloud behind the logo. */
+  --vp-home-hero-image-background-image: radial-gradient(closest-side, #e6ebf2 0%, rgba(230, 235, 242, 0) 100%);
+  --vp-home-hero-image-filter: blur(40px);
+
+  --vp-shadow-1: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --vp-shadow-2: 0 2px 6px rgba(16, 24, 40, 0.05);
+  --vp-shadow-3: 0 8px 24px -8px rgba(16, 24, 40, 0.10);
+  --vp-shadow-4: 0 12px 32px -10px rgba(16, 24, 40, 0.12);
+
+  --vp-code-block-bg: #f6f7f9;
+  --vp-code-copy-code-border-color: var(--vp-c-divider);
+  --vp-custom-block-tip-bg: var(--vp-c-bg-soft);
 }
 
 .dark {
-  --vp-c-brand-1: #a78bfa;
-  --vp-c-brand-2: #8b5cf6;
-  --vp-c-brand-3: #7c3aed;
-  --vp-c-brand-soft: rgba(167, 139, 250, 0.16);
+  --vp-c-bg: #141518;
+  --vp-c-bg-alt: #111214;
+  --vp-c-bg-soft: #1b1c20;
+  --vp-c-bg-elv: #1b1c20;
+  --vp-c-divider: #26282d;
+  --vp-c-border: #30333a;
+  --vp-c-gutter: #0e0f11;
+  --vp-c-text-1: #ececef;
+  --vp-c-text-2: #a2a6b0;
+  --vp-c-text-3: #6e737e;
 
-  --vp-button-brand-bg: #7c3aed;
-  --vp-button-brand-hover-bg: #6d28d9;
-  --vp-button-brand-active-bg: #5b21b6;
-  --vp-home-hero-name-background: linear-gradient(120deg, #a78bfa 10%, #22d3ee 90%);
+  --vp-c-brand-1: #e5e7eb;
+  --vp-c-brand-2: #d1d5db;
+  --vp-c-brand-3: #9ca3af;
+  --vp-c-brand-soft: rgba(148, 163, 184, 0.14);
+
+  --vp-button-brand-text: #141518;
+  --vp-button-brand-hover-text: #141518;
+  --vp-button-brand-active-text: #141518;
+  --vp-button-brand-bg: #ececef;
+  --vp-button-brand-hover-bg: #ffffff;
+  --vp-button-brand-active-bg: #d1d5db;
+  --vp-button-alt-bg: #23252a;
+  --vp-button-alt-hover-bg: #2b2e34;
+
+  --vp-home-hero-image-background-image: none;
+  --vp-code-block-bg: #18191c;
 }
 
-@media (min-width: 640px) {
-  :root {
-    --vp-home-hero-image-filter: blur(72px);
-  }
+body {
+  font-feature-settings: 'ss01', 'cv11';
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Smaller, calmer corners across the default theme. */
+.VPButton {
+  border-radius: 6px !important;
+  font-weight: 500 !important;
+}
+.vp-doc div[class*='language-'],
+.vp-code-group .tabs,
+.custom-block,
+.DocSearch-Button,
+.VPLocalSearchBox .shell {
+  border-radius: 6px !important;
+}
+.vp-doc :not(pre) > code {
+  border-radius: 4px;
+}
+
+/* Headings: tighter tracking, lighter weight. */
+.VPHero .name,
+.VPHero .text {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.VPHero .tagline {
+  font-weight: 400;
+}
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.vp-doc h2 {
+  border-top-color: var(--vp-c-divider);
 }
 
 /* Home page sections. The surrounding container (VPHomeContent, .home-playground, .home-features)
@@ -46,8 +128,9 @@
   margin: 56px 0 8px;
   border-top: 0;
   padding-top: 0;
-  font-size: 28px;
-  letter-spacing: -0.02em;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 .home-section .lead {
   margin: 0 0 8px;
@@ -102,22 +185,35 @@
   flex-direction: column;
   gap: 6px;
   padding: 16px 18px;
-  border: 1px solid var(--vp-c-bg-soft);
-  border-radius: 12px;
-  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg);
   color: var(--vp-c-text-2);
   font-size: 14px;
   line-height: 1.5;
   text-decoration: none !important;
-  transition: border-color 0.25s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 .use-case-card:hover {
-  border-color: var(--vp-c-brand-1);
+  border-color: var(--vp-c-border);
+  box-shadow: var(--vp-shadow-3);
 }
 .use-case-card strong {
   color: var(--vp-c-text-1);
   font-size: 15px;
+  font-weight: 600;
 }
 .use-case-card span {
   color: var(--vp-c-text-2);
+}
+
+/* Hero logo: smaller, so the page reads light. */
+@media (min-width: 960px) {
+  .VPHero .image-src {
+    max-width: 200px;
+    max-height: 200px;
+  }
+}
+.VPHero .image-src {
+  filter: drop-shadow(0 12px 24px rgba(16, 24, 40, 0.12));
 }

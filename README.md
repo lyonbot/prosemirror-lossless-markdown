@@ -7,7 +7,7 @@
 **Lossless Markdown ⇄ ProseMirror.** Edit Markdown in a WYSIWYG editor without reformatting the file.
 
 [![CI](https://github.com/lyonbot/prosemirror-lossless-markdown/actions/workflows/ci.yml/badge.svg)](https://github.com/lyonbot/prosemirror-lossless-markdown/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-7c3aed.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-374151.svg)](LICENSE)
 
 [**Documentation**](https://lyonbot.github.io/prosemirror-lossless-markdown/) ·
 [**Live playground**](https://lyonbot.github.io/prosemirror-lossless-markdown/playground/) ·

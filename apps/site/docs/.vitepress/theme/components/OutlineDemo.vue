@@ -72,7 +72,7 @@ function jump(i: number): void {
   z-index: 2;
   width: 210px;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--vp-c-bg-elv) 92%, transparent);
   backdrop-filter: blur(6px);
   box-shadow: var(--vp-shadow-3);

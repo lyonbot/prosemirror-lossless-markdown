@@ -119,7 +119,7 @@ const features: Feature[] = [
   gap: 12px;
   height: 100%;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 6px;
   color: var(--vp-c-text-2);
   font-weight: 400;
   text-decoration: none;

@@ -150,7 +150,7 @@ const lc = (p: { line: number; column: number }) => `${p.line}:${p.column}`
   padding: 10px 12px;
   border: 1px solid var(--vp-c-divider);
   border-left: 3px solid var(--md-anno-line);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--vp-c-bg);
   font-size: 13px;
   line-height: 1.5;
@@ -227,7 +227,7 @@ const lc = (p: { line: number; column: number }) => `${p.line}:${p.column}`
   margin: 4px 0 8px;
   padding: 5px 8px;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--vp-c-bg-soft);
   color: var(--vp-c-text-1);
   font-size: 13px;

@@ -7,10 +7,10 @@
   --md-anno-active-bg: color-mix(in srgb, var(--vp-c-yellow-2) 48%, transparent);
   --md-ins-bg: color-mix(in srgb, var(--vp-c-green-2) 22%, transparent);
   --md-ins-line: var(--vp-c-green-2);
-  --md-changed-bg: color-mix(in srgb, var(--vp-c-brand-1) 22%, transparent);
-  --md-changed-line: color-mix(in srgb, var(--vp-c-brand-1) 45%, transparent);
-  /* Ghost caret: the other pane's selection. Cyan stays distinct from the brand-violet change marks. */
-  --md-ghost: #0891b2;
+  --md-changed-bg: rgba(100, 116, 139, 0.16);
+  --md-changed-line: rgba(100, 116, 139, 0.45);
+  /* Ghost caret: the other pane's selection. A muted teal, distinct from the slate change marks. */
+  --md-ghost: #0f766e;
   --md-ghost-bg: color-mix(in srgb, var(--md-ghost) 22%, transparent);
   display: grid;
   gap: 12px;
@@ -45,10 +45,10 @@
   flex-direction: column;
   min-width: 0;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--vp-c-bg-soft);
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -12px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--vp-shadow-1), var(--vp-shadow-3);
 }
 .md-pane > header {
   display: flex;
@@ -82,7 +82,7 @@
 .md-btn {
   padding: 2px 10px;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 6px;
+  border-radius: 5px;
   font-size: 12px;
   line-height: 20px;
   color: var(--vp-c-text-2);
@@ -109,8 +109,8 @@
   color: var(--vp-button-brand-text);
 }
 .md-badge {
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: 1px 7px;
+  border-radius: 4px;
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -224,7 +224,7 @@
   align-items: center;
   gap: 4px;
   padding: 0 6px 0 3px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--vp-c-brand-soft);
   color: var(--vp-c-brand-1);
   font-weight: 500;
@@ -350,7 +350,7 @@
 /* Compact panels under the panes */
 .md-panel {
   border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--vp-c-bg-soft);
   overflow: hidden;
 }
@@ -407,7 +407,7 @@
 /* Ghost caret: the other pane's selection, drawn in each pane. Placed after the change
    marks so the range tint layers over their background instead of being reset by it. */
 .dark .md-demo {
-  --md-ghost: #22d3ee;
+  --md-ghost: #5eead4;
 }
 .sp-ghost-range {
   background-image: linear-gradient(var(--md-ghost-bg), var(--md-ghost-bg));
