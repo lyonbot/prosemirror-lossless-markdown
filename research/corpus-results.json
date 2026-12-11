@@ -1,0 +1,610 @@
+[
+ {
+  "file": "ProseMirror_prosemirror_master_README.md",
+  "lines": 81,
+  "prosemirror-markdown": {
+   "total": 80,
+   "removed": 51,
+   "keptSame": 5,
+   "keptMoved": 24,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 80,
+   "removed": 26,
+   "keptSame": 33,
+   "keptMoved": 21,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 80,
+   "removed": 18,
+   "keptSame": 33,
+   "keptMoved": 29,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 80,
+   "removed": 0,
+   "keptSame": 80,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "angular_angular_main_CONTRIBUTING.md",
+  "lines": 258,
+  "prosemirror-markdown": {
+   "total": 257,
+   "removed": 71,
+   "keptSame": 2,
+   "keptMoved": 184,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 257,
+   "removed": 85,
+   "keptSame": 38,
+   "keptMoved": 134,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 257,
+   "removed": 31,
+   "keptSame": 61,
+   "keptMoved": 165,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 257,
+   "removed": 0,
+   "keptSame": 257,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "denoland_deno_main_README.md",
+  "lines": 117,
+  "prosemirror-markdown": {
+   "total": 116,
+   "removed": 47,
+   "keptSame": 1,
+   "keptMoved": 68,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 116,
+   "removed": 24,
+   "keptSame": 90,
+   "keptMoved": 2,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 116,
+   "removed": 9,
+   "keptSame": 100,
+   "keptMoved": 7,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 116,
+   "removed": 0,
+   "keptSame": 116,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "electron_electron_main_README.md",
+  "lines": 100,
+  "prosemirror-markdown": {
+   "total": 99,
+   "removed": 33,
+   "keptSame": 2,
+   "keptMoved": 64,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 99,
+   "removed": 9,
+   "keptSame": 90,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 99,
+   "removed": 1,
+   "keptSame": 98,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 99,
+   "removed": 0,
+   "keptSame": 99,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "facebook_react_main_README.md",
+  "lines": 79,
+  "prosemirror-markdown": {
+   "total": 78,
+   "removed": 2,
+   "keptSame": 76,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 78,
+   "removed": 19,
+   "keptSame": 59,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 78,
+   "removed": 1,
+   "keptSame": 77,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 78,
+   "removed": 0,
+   "keptSame": 78,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "github_docs_main_README.md",
+  "lines": 39,
+  "prosemirror-markdown": {
+   "total": 38,
+   "removed": 5,
+   "keptSame": 4,
+   "keptMoved": 29,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 38,
+   "removed": 13,
+   "keptSame": 4,
+   "keptMoved": 21,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 38,
+   "removed": 4,
+   "keptSame": 4,
+   "keptMoved": 30,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 38,
+   "removed": 0,
+   "keptSame": 38,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "golang_go_master_README.md",
+  "lines": 43,
+  "prosemirror-markdown": {
+   "total": 42,
+   "removed": 20,
+   "keptSame": 2,
+   "keptMoved": 20,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 42,
+   "removed": 13,
+   "keptSame": 29,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 42,
+   "removed": 7,
+   "keptSame": 34,
+   "keptMoved": 1,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 42,
+   "removed": 0,
+   "keptSame": 42,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "kubernetes_kubernetes_master_README.md",
+  "lines": 101,
+  "prosemirror-markdown": {
+   "total": 100,
+   "removed": 47,
+   "keptSame": 5,
+   "keptMoved": 48,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 100,
+   "removed": 33,
+   "keptSame": 52,
+   "keptMoved": 15,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 100,
+   "removed": 5,
+   "keptSame": 67,
+   "keptMoved": 28,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 100,
+   "removed": 0,
+   "keptSame": 100,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "mdn_content_main_README.md",
+  "lines": 57,
+  "prosemirror-markdown": {
+   "total": 56,
+   "removed": 20,
+   "keptSame": 4,
+   "keptMoved": 32,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 56,
+   "removed": 8,
+   "keptSame": 48,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 56,
+   "removed": 0,
+   "keptSame": 55,
+   "keptMoved": 1,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 56,
+   "removed": 0,
+   "keptSame": 56,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "microsoft_vscode_main_README.md",
+  "lines": 77,
+  "prosemirror-markdown": {
+   "total": 76,
+   "removed": 7,
+   "keptSame": 6,
+   "keptMoved": 63,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 76,
+   "removed": 25,
+   "keptSame": 11,
+   "keptMoved": 40,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 76,
+   "removed": 2,
+   "keptSame": 1,
+   "keptMoved": 73,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 76,
+   "removed": 0,
+   "keptSame": 76,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "nodejs_node_main_CONTRIBUTING.md",
+  "lines": 109,
+  "prosemirror-markdown": {
+   "total": 108,
+   "removed": 36,
+   "keptSame": 2,
+   "keptMoved": 70,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 108,
+   "removed": 18,
+   "keptSame": 90,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 108,
+   "removed": 0,
+   "keptSame": 108,
+   "keptMoved": 0,
+   "identical": true
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 108,
+   "removed": 0,
+   "keptSame": 108,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "prettier_prettier_main_README.md",
+  "lines": 105,
+  "prosemirror-markdown": {
+   "total": 104,
+   "removed": 57,
+   "keptSame": 4,
+   "keptMoved": 43,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 104,
+   "removed": 42,
+   "keptSame": 25,
+   "keptMoved": 37,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 104,
+   "removed": 3,
+   "keptSame": 63,
+   "keptMoved": 38,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 104,
+   "removed": 0,
+   "keptSame": 104,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "rust-lang_rust_main_README.md",
+  "lines": 80,
+  "prosemirror-markdown": {
+   "total": 79,
+   "removed": 47,
+   "keptSame": 0,
+   "keptMoved": 32,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 79,
+   "removed": 36,
+   "keptSame": 2,
+   "keptMoved": 41,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 79,
+   "removed": 4,
+   "keptSame": 10,
+   "keptMoved": 65,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 79,
+   "removed": 0,
+   "keptSame": 79,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "sveltejs_svelte_main_CONTRIBUTING.md",
+  "lines": 176,
+  "prosemirror-markdown": {
+   "total": 175,
+   "removed": 21,
+   "keptSame": 88,
+   "keptMoved": 66,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 175,
+   "removed": 12,
+   "keptSame": 101,
+   "keptMoved": 62,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 175,
+   "removed": 20,
+   "keptSame": 88,
+   "keptMoved": 67,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 175,
+   "removed": 0,
+   "keptSame": 175,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "tailwindlabs_tailwindcss_main_README.md",
+  "lines": 37,
+  "prosemirror-markdown": {
+   "total": 36,
+   "removed": 19,
+   "keptSame": 0,
+   "keptMoved": 17,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 36,
+   "removed": 18,
+   "keptSame": 18,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 36,
+   "removed": 1,
+   "keptSame": 35,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 36,
+   "removed": 0,
+   "keptSame": 36,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "ueberdosis_tiptap_main_README.md",
+  "lines": 142,
+  "prosemirror-markdown": {
+   "total": 141,
+   "removed": 76,
+   "keptSame": 1,
+   "keptMoved": 64,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 141,
+   "removed": 56,
+   "keptSame": 85,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 141,
+   "removed": 8,
+   "keptSame": 133,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 141,
+   "removed": 0,
+   "keptSame": 141,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "vitejs_vite_main_CONTRIBUTING.md",
+  "lines": 385,
+  "prosemirror-markdown": {
+   "total": 384,
+   "removed": 44,
+   "keptSame": 136,
+   "keptMoved": 204,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 384,
+   "removed": 29,
+   "keptSame": 11,
+   "keptMoved": 344,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 384,
+   "removed": 39,
+   "keptSame": 345,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 384,
+   "removed": 0,
+   "keptSame": 384,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "vuejs_core_main_README.md",
+  "lines": 61,
+  "prosemirror-markdown": {
+   "total": 60,
+   "removed": 19,
+   "keptSame": 10,
+   "keptMoved": 31,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 60,
+   "removed": 17,
+   "keptSame": 43,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 60,
+   "removed": 6,
+   "keptSame": 54,
+   "keptMoved": 0,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 60,
+   "removed": 0,
+   "keptSame": 60,
+   "keptMoved": 0,
+   "identical": true
+  }
+ },
+ {
+  "file": "withastro_astro_main_CONTRIBUTING.md",
+  "lines": 747,
+  "prosemirror-markdown": {
+   "total": 746,
+   "removed": 88,
+   "keptSame": 47,
+   "keptMoved": 611,
+   "identical": false
+  },
+  "Tiptap (@tiptap/markdown)": {
+   "total": 746,
+   "removed": 38,
+   "keptSame": 65,
+   "keptMoved": 643,
+   "identical": false
+  },
+  "remark (Milkdown, MDXEditor)": {
+   "total": 746,
+   "removed": 74,
+   "keptSame": 300,
+   "keptMoved": 372,
+   "identical": false
+  },
+  "prosemirror-lossless-markdown": {
+   "total": 746,
+   "removed": 0,
+   "keptSame": 746,
+   "keptMoved": 0,
+   "identical": true
+  }
+ }
+]

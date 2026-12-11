@@ -1,0 +1,26 @@
+file                                         prosemirror-ma          Tiptap          remark  prosemirror-lo
+ProseMirror_prosemirror_master_README.md      64% ch 6% pin  33% ch 41% pin  23% ch 41% pin  0% ch 100% pin
+angular_angular_main_CONTRIBUTING.md          28% ch 1% pin  33% ch 15% pin  12% ch 24% pin  0% ch 100% pin
+denoland_deno_main_README.md                  41% ch 1% pin  21% ch 78% pin   8% ch 86% pin  0% ch 100% pin
+electron_electron_main_README.md              33% ch 2% pin   9% ch 91% pin   1% ch 99% pin  0% ch 100% pin
+facebook_react_main_README.md                 3% ch 97% pin  24% ch 76% pin   1% ch 99% pin  0% ch 100% pin
+github_docs_main_README.md                   13% ch 11% pin  34% ch 11% pin  11% ch 11% pin  0% ch 100% pin
+golang_go_master_README.md                    48% ch 5% pin  31% ch 69% pin  17% ch 81% pin  0% ch 100% pin
+kubernetes_kubernetes_master_README.md        47% ch 5% pin  33% ch 52% pin   5% ch 67% pin  0% ch 100% pin
+mdn_content_main_README.md                    36% ch 7% pin  14% ch 86% pin   0% ch 98% pin  0% ch 100% pin
+microsoft_vscode_main_README.md                9% ch 8% pin  33% ch 14% pin    3% ch 1% pin  0% ch 100% pin
+nodejs_node_main_CONTRIBUTING.md              33% ch 2% pin  17% ch 83% pin  0% ch 100% pin  0% ch 100% pin
+prettier_prettier_main_README.md              55% ch 4% pin  40% ch 24% pin   3% ch 61% pin  0% ch 100% pin
+rust-lang_rust_main_README.md                 59% ch 0% pin   46% ch 3% pin   5% ch 13% pin  0% ch 100% pin
+sveltejs_svelte_main_CONTRIBUTING.md         12% ch 50% pin   7% ch 58% pin  11% ch 50% pin  0% ch 100% pin
+tailwindlabs_tailwindcss_main_README.md       53% ch 0% pin  50% ch 50% pin   3% ch 97% pin  0% ch 100% pin
+ueberdosis_tiptap_main_README.md              54% ch 1% pin  40% ch 60% pin   6% ch 94% pin  0% ch 100% pin
+vitejs_vite_main_CONTRIBUTING.md             11% ch 35% pin    8% ch 3% pin  10% ch 90% pin  0% ch 100% pin
+vuejs_core_main_README.md                    32% ch 17% pin  28% ch 72% pin  10% ch 90% pin  0% ch 100% pin
+withastro_astro_main_CONTRIBUTING.md          12% ch 6% pin    5% ch 9% pin  10% ch 40% pin  0% ch 100% pin
+
+TOTAL
+prosemirror-markdown               files ok 19, identical 0, lines rewritten 25.6%, lines still at same line number 14.2%, lines 2775
+Tiptap (@tiptap/markdown)          files ok 19, identical 0, lines rewritten 18.8%, lines still at same line number 32.2%, lines 2775
+remark (Milkdown, MDXEditor)       files ok 19, identical 1, lines rewritten 8.4%, lines still at same line number 60.0%, lines 2775
+prosemirror-lossless-markdown      files ok 19, identical 19, lines rewritten 0.0%, lines still at same line number 100.0%, lines 2775

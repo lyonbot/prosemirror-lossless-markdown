@@ -1,0 +1,49 @@
+=== prosemirror-markdown: untouched round trip identical? false | lines changed by 1-word edit: 22
+--- sample/notes.md
++++ sample/notes.md
+@@ -1,8 +1,6 @@
+-Project Notes
+-=============
++# Project Notes
+ 
+-This file is *hand-written* and follows __our house style__.
+-Lines are wrapped by hand, the way many docs repos do it.
++This file is *hand-written* and follows **our house style**. Lines are wrapped by hand, the way many docs repos do it.
+ 
+-* Fast parsing
++* Fast incremental parsing
+ * Small bundle
+@@ -10,15 +8,11 @@
+ 
+-Setup
+------
++## Setup
+ 
+-Run `npm install`, then read the [guide][1] &mdash; it takes
+-about five minutes.
++Run `npm install`, then read the [guide](https://example.com/guide) — it takes about five minutes.
+ 
+-1) Clone the repo
+-2) Install dependencies
++1. Clone the repo
++2. Install dependencies
+ 
+-~~~js
++```js
+ console.log('hello')
+-~~~
+-
+-[1]: https://example.com/guide
++```
+\ No newline at end of file
+
+=== prosemirror-lossless-markdown: untouched round trip identical? true | lines changed: 2 | faithful: true
+edits: [{"from":156,"to":156,"text":"incremental "}]
+--- sample/notes.md
++++ sample/notes.md
+@@ -6,3 +6,3 @@
+ 
+-* Fast parsing
++* Fast incremental parsing
+ * Small bundle
+

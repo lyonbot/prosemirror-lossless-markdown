@@ -1,0 +1,538 @@
+{
+ "find": "Upload ",
+ "insert": "the contents of ",
+ "blocks": [
+  {
+   "type": "heading",
+   "level": 1,
+   "runs": [
+    {
+     "text": "Release checklist",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "Run this before every release. The lines are wrapped",
+     "marks": []
+    },
+    {
+     "text": " ",
+     "marks": []
+    },
+    {
+     "text": "by hand, so reviews stay readable in a terminal.",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "runs": [
+    {
+     "text": "Before you start",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "Node 22 or newer",
+     "marks": []
+    }
+   ],
+   "bullet": "•",
+   "indent": 1
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "A token from the ",
+     "marks": []
+    },
+    {
+     "text": "release dashboard",
+     "marks": [
+      "link"
+     ]
+    }
+   ],
+   "bullet": "•",
+   "indent": 1
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "Never",
+     "marks": [
+      "strong"
+     ]
+    },
+    {
+     "text": " release on a Friday",
+     "marks": []
+    }
+   ],
+   "bullet": "•",
+   "indent": 1
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "runs": [
+    {
+     "text": "Steps",
+     "marks": []
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "Bump the version in ",
+     "marks": []
+    },
+    {
+     "text": "package.json",
+     "marks": [
+      "code"
+     ]
+    },
+    {
+     "text": ".",
+     "marks": []
+    }
+   ],
+   "bullet": "1.",
+   "indent": 1
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "Run ",
+     "marks": []
+    },
+    {
+     "text": "pnpm build",
+     "marks": [
+      "code"
+     ]
+    },
+    {
+     "text": " and check ",
+     "marks": []
+    },
+    {
+     "text": "dist/",
+     "marks": [
+      "code"
+     ]
+    },
+    {
+     "text": ".",
+     "marks": []
+    }
+   ],
+   "bullet": "2.",
+   "indent": 1
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "Upload \u0001",
+     "marks": []
+    },
+    {
+     "text": "dist/",
+     "marks": [
+      "code"
+     ]
+    },
+    {
+     "text": " to the bucket.",
+     "marks": []
+    }
+   ],
+   "bullet": "3.",
+   "indent": 1
+  },
+  {
+   "type": "code",
+   "text": "pnpm build",
+   "lang": ""
+  },
+  {
+   "type": "paragraph",
+   "runs": [
+    {
+     "text": "Note:",
+     "marks": [
+      "em"
+     ]
+    },
+    {
+     "text": " the CDN picks up changes within a few",
+     "marks": []
+    },
+    {
+     "text": " ",
+     "marks": []
+    },
+    {
+     "text": "minutes — no manual purge is needed.",
+     "marks": []
+    }
+   ],
+   "quote": true
+  }
+ ],
+ "sides": {
+  "prosemirror-markdown": {
+   "rows": [
+    {
+     "t": "-",
+     "s": "Release checklist"
+    },
+    {
+     "t": "-",
+     "s": "================="
+    },
+    {
+     "t": "+",
+     "s": "# Release checklist"
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": "-",
+     "s": "Run this before every release. The lines are wrapped"
+    },
+    {
+     "t": "-",
+     "s": "by hand, so reviews stay readable in a terminal."
+    },
+    {
+     "t": "+",
+     "s": "Run this before every release. The lines are wrapped by hand, so reviews stay readable in a terminal."
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": "+",
+     "s": "## Before you start"
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": "-",
+     "s": "Before you start"
+    },
+    {
+     "t": "-",
+     "s": "----------------"
+    },
+    {
+     "t": "-",
+     "s": ""
+    },
+    {
+     "t": " ",
+     "s": "* Node 22 or newer"
+    },
+    {
+     "t": "-",
+     "s": "* A token from the [release dashboard][dash]"
+    },
+    {
+     "t": "-",
+     "s": "* __Never__ release on a Friday"
+    },
+    {
+     "t": "+",
+     "s": "* A token from the [release dashboard](https://example.com/releases)"
+    },
+    {
+     "t": "+",
+     "s": "* **Never** release on a Friday"
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": "+",
+     "s": "## Steps"
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": "-",
+     "s": "Steps"
+    },
+    {
+     "t": "-",
+     "s": "-----"
+    },
+    {
+     "t": "+",
+     "s": "1. Bump the version in `package.json`."
+    },
+    {
+     "t": "+",
+     "s": "2. Run `pnpm build` and check `dist/`."
+    },
+    {
+     "t": "+",
+     "s": "3. Upload the contents of `dist/` to the bucket."
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": "-",
+     "s": "1) Bump the version in `package.json`."
+    },
+    {
+     "t": "-",
+     "s": "2) Run `pnpm build` and check `dist/`."
+    },
+    {
+     "t": "-",
+     "s": "3) Upload `dist/` to the bucket."
+    },
+    {
+     "t": "-",
+     "s": ""
+    },
+    {
+     "t": "-",
+     "s": "~~~sh"
+    },
+    {
+     "t": "+",
+     "s": "```sh"
+    },
+    {
+     "t": " ",
+     "s": "pnpm build"
+    },
+    {
+     "t": "-",
+     "s": "~~~"
+    },
+    {
+     "t": "+",
+     "s": "```"
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": "-",
+     "s": "> _Note:_ the CDN picks up changes within a few"
+    },
+    {
+     "t": "-",
+     "s": "> minutes &mdash; no manual purge is needed."
+    },
+    {
+     "t": "-",
+     "s": ""
+    },
+    {
+     "t": "-",
+     "s": "[dash]: https://example.com/releases"
+    },
+    {
+     "t": "-",
+     "s": ""
+    },
+    {
+     "t": "+",
+     "s": "> *Note:* the CDN picks up changes within a few minutes — no manual purge is needed."
+    }
+   ],
+   "add": 12,
+   "del": 22
+  },
+  "prosemirror-lossless-markdown": {
+   "rows": [
+    {
+     "t": " ",
+     "s": "Release checklist"
+    },
+    {
+     "t": " ",
+     "s": "================="
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": " ",
+     "s": "Run this before every release. The lines are wrapped"
+    },
+    {
+     "t": " ",
+     "s": "by hand, so reviews stay readable in a terminal."
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": " ",
+     "s": "Before you start"
+    },
+    {
+     "t": " ",
+     "s": "----------------"
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": " ",
+     "s": "* Node 22 or newer"
+    },
+    {
+     "t": " ",
+     "s": "* A token from the [release dashboard][dash]"
+    },
+    {
+     "t": " ",
+     "s": "* __Never__ release on a Friday"
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": " ",
+     "s": "Steps"
+    },
+    {
+     "t": " ",
+     "s": "-----"
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": " ",
+     "s": "1) Bump the version in `package.json`."
+    },
+    {
+     "t": " ",
+     "s": "2) Run `pnpm build` and check `dist/`."
+    },
+    {
+     "t": "-",
+     "s": "3) Upload `dist/` to the bucket."
+    },
+    {
+     "t": "+",
+     "s": "3) Upload the contents of `dist/` to the bucket."
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": " ",
+     "s": "~~~sh"
+    },
+    {
+     "t": " ",
+     "s": "pnpm build"
+    },
+    {
+     "t": " ",
+     "s": "~~~"
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": " ",
+     "s": "> _Note:_ the CDN picks up changes within a few"
+    },
+    {
+     "t": " ",
+     "s": "> minutes &mdash; no manual purge is needed."
+    },
+    {
+     "t": " ",
+     "s": ""
+    },
+    {
+     "t": " ",
+     "s": "[dash]: https://example.com/releases"
+    },
+    {
+     "t": " ",
+     "s": ""
+    }
+   ],
+   "add": 1,
+   "del": 1
+  }
+ },
+ "nodeTypes": [
+  "doc",
+  "paragraph",
+  "heading",
+  "blockquote",
+  "bullet_list",
+  "ordered_list",
+  "list_item",
+  "code_block",
+  "horizontal_rule",
+  "html_block",
+  "definition",
+  "text",
+  "hard_break",
+  "soft_break",
+  "image",
+  "html_inline",
+  "table",
+  "table_row",
+  "table_cell",
+  "table_header",
+  "footnote_reference",
+  "footnote_definition"
+ ]
+}
