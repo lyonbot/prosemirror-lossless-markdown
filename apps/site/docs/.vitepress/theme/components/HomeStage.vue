@@ -15,6 +15,8 @@ const mode = ref<Mode>('video')
 /** The demo mounts on first use and then stays mounted, so switching back and forth keeps the edits. */
 const demoMounted = ref(false)
 const clipReady = ref(false)
+// The corner button shows while the clip plays; when paused, the clip shows its own button under the play icon.
+const clipPlaying = ref(true)
 
 const still = withBase('/media/teaser-hero.webp')
 const playground = withBase('/playground/')
@@ -37,9 +39,9 @@ function show(next: Mode) {
         <div v-show="mode === 'video'" class="frame">
           <img v-show="!clipReady" class="still" :src="still" alt="" width="1280" height="720" />
           <ClientOnly>
-            <HeroClip :active="mode === 'video'" @ready="clipReady = true" />
+            <HeroClip :active="mode === 'video'" @ready="clipReady = true" @playing="(on) => (clipPlaying = on)" @try="show('demo')" />
           </ClientOnly>
-          <button type="button" class="cta" @click="show('demo')">Try it yourself →</button>
+          <button v-show="clipPlaying" type="button" class="cta" @click="show('demo')">Try it yourself →</button>
         </div>
 
         <div v-if="demoMounted" v-show="mode === 'demo'" class="demo">
