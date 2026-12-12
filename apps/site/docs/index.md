@@ -62,10 +62,6 @@ All three also rewrite Chinese bold such as `**重要（注意）**` into `\*\*�
 
 <p class="footnote">Default settings, measured December 2026 with <a href="https://github.com/lyonbot/prosemirror-lossless-markdown/blob/launch-materials/research/measure.mjs"><code>research/measure.mjs</code></a>.</p>
 
-## How it works
-
-<HomeFeatures />
-
 ## FAQ
 
 **Does it work with Tiptap?** Not directly. Tiptap builds its own schema from its extensions, and this library needs the document to use `md.schema`. Use plain ProseMirror instead: create the `EditorView` once when your component mounts ([React, Vue and vanilla notes](/guide/editor#frameworks)).

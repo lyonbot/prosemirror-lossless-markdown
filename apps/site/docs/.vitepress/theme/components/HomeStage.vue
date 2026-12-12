@@ -87,25 +87,17 @@ async function show(next: Mode) {
   }
 }
 
-.stage {
-  position: relative;
-  padding-top: 22px;
-}
-
-/* The two tabs sit on the stage's top edge, overlapping the frame. */
+/* The two tabs get a line of their own above the frame. */
 .tabs {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  z-index: 2;
   display: flex;
   gap: 4px;
+  width: fit-content;
+  margin: 0 auto 14px;
   padding: 4px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 999px;
   background: var(--vp-c-bg);
-  box-shadow: var(--vp-shadow-3);
-  transform: translateX(-50%);
+  box-shadow: var(--vp-shadow-2);
 }
 .tabs button {
   padding: 8px 18px;
@@ -144,7 +136,7 @@ video {
 /* Over the clip, away from the native controls at the bottom. */
 .cta {
   position: absolute;
-  top: 44px;
+  top: 16px;
   right: 16px;
   padding: 8px 14px;
   border-radius: 6px;
@@ -160,7 +152,7 @@ video {
 }
 
 .demo {
-  padding: 28px 16px 16px;
+  padding: 16px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 10px;
   background: var(--vp-c-bg-soft);
