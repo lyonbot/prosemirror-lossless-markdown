@@ -52,27 +52,26 @@ function show(next: Mode) {
           </p>
         </div>
       </div>
-      <p class="caption">
-        Fix one line, or tick one box for your AI agent. A typical WYSIWYG editor rewrites more than 30 lines of
-        the file when it saves; this one changes the line you edited.
-      </p>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* Outer padding matches VPHomeContent so the stage lines up with the sections below. */
+/* Side padding matches VPHomeContent so the stage lines up with the sections below.
+   The negative top margin pulls the switch about one line closer to the hero. */
 .home-stage {
-  padding: 8px 24px 0;
+  margin-top: -16px;
+  padding: 0 24px;
 }
 @media (min-width: 640px) {
   .home-stage {
-    padding: 8px 48px 0;
+    padding: 0 48px;
   }
 }
 @media (min-width: 960px) {
   .home-stage {
-    padding: 16px 64px 0;
+    margin-top: -8px;
+    padding: 0 64px;
   }
 }
 
@@ -145,12 +144,9 @@ function show(next: Mode) {
   background: rgba(17, 18, 20, 0.92);
 }
 
-.demo {
-  padding: 16px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
-  background: var(--vp-c-bg-soft);
-  box-shadow: var(--vp-shadow-4);
+/* No outer card: the two panes sit straight on the page. */
+.demo :deep(.md-pane) {
+  background: var(--vp-c-bg);
 }
 .demo-foot {
   margin: 12px 2px 0;
@@ -163,12 +159,6 @@ function show(next: Mode) {
   font-weight: 500;
 }
 
-.caption {
-  margin-top: 12px;
-  color: var(--vp-c-text-2);
-  font-size: 14px;
-  line-height: 1.5;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .tabs button,

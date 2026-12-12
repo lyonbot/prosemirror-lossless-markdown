@@ -129,18 +129,6 @@ function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
-function speedlines(ctx: CanvasRenderingContext2D, cx: number, cy: number, r0: number, r1: number, n: number, color: string, width: number, seed: number) {
-  const rnd = rng(seed)
-  ctx.strokeStyle = color; ctx.lineCap = 'butt'
-  for (let i = 0; i < n; i++) {
-    const a = rnd() * 2 * Math.PI, ra = r0 * (0.85 + rnd() * 0.45), w = (0.6 + rnd() * 0.4) * width
-    ctx.lineWidth = Math.max(0.5, w)
-    ctx.beginPath()
-    ctx.moveTo(cx + Math.cos(a) * ra, cy + Math.sin(a) * ra)
-    ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1)
-    ctx.stroke()
-  }
-}
 function captionBox(ctx: CanvasRenderingContext2D, x: number, y: number, s: string, size = 26) {
   const tw = textLen(ctx, s, 'Bold', size)
   rect(ctx, x, y, x + tw + 32, y + size + 26, '#ffffff', INK, 4)
@@ -484,8 +472,7 @@ class Scene {
       if (r.t !== '+') ln++
       const hit = p > 0
       if (hit && r.t !== ' ') {
-        const fl = Math.exp(-Math.max(0, p) * 5)
-        rect(ctx, 0, y, pw, y + h, mix(r.t === '-' ? '#4a1517' : '#123d26', r.t === '-' ? '#ff4d40' : '#38e08a', fl))
+        rect(ctx, 0, y, pw, y + h, r.t === '-' ? '#4a1517' : '#123d26')
         rect(ctx, 0, y, 5, y + h, r.t === '-' ? RED : GREEN)
       }
       texts.push({ y, h, r, hit, ln })
@@ -503,11 +490,6 @@ class Scene {
       }
     }
     this.header(ctx, pw, 'saved by a typical WYSIWYG editor', '#ff8a80')
-    if (T_HIT <= t && t < T_HIT + 0.6) {
-      const a = 1 - (t - T_HIT) / 0.6
-      speedlines(ctx, pw / 2, ph / 2, 160, 900, 90, `rgba(255,59,48,${((200 / 255) * a).toFixed(3)})`, 3, 9)
-      if (t < T_HIT + 0.12) rect(ctx, 0, 0, pw, ph, `rgba(255,255,255,${((150 / 255) * (1 - (t - T_HIT) / 0.12)).toFixed(3)})`)
-    }
     const n = this.typical.add + this.typical.del
     if (this.kind === 'tick') {
       const tg = texts.find((x) => x.r.t === '-' && x.r.s.includes(AG_FIND))
