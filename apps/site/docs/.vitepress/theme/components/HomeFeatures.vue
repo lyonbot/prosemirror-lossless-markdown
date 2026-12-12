@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The home page's compact feature list, rendered in the layout slot after the "Try it" demo.
+// The home page's "How it works" list, placed in docs/index.md under the proof section.
 import { withBase } from 'vitepress'
 
 interface Feature {
@@ -12,27 +12,27 @@ interface Feature {
 
 const features: Feature[] = [
   {
+    icon: '✂️',
+    title: 'Patches, not reprints',
+    html: 'It keeps your original text and changes it where the document changed. <code>toMarkdown</code> reports the exact edits.',
+    link: '/guide/concepts#patch-don-t-print',
+  },
+  {
     icon: '🎯',
-    title: 'Byte-identical round trip',
-    html: 'Save without edits and get the same bytes back, odd spacing, escapes and reference links included.',
+    title: 'Unedited files save back unchanged',
+    html: 'Byte-identical, including setext headings, <code>*</code> or <code>_</code>, entities, escapes, blank lines and reference links.',
     link: '/guide/getting-started',
   },
   {
-    icon: '✂️',
-    title: 'Patches, not reprints',
-    html: 'Only what changed is rewritten, and <code>toMarkdown</code> reports the exact edits.',
-    link: '/guide/concepts',
-  },
-  {
     icon: '✅',
-    title: 'Verified output',
-    html: 'Every result is parsed again; a region that does not round-trip is reprinted coarser or flagged.',
+    title: 'Every save is checked',
+    html: 'The result is parsed again. What Markdown cannot express is reported as <code>faithful: false</code>, never silently changed.',
     link: '/guide/concepts#verification-and-escalation',
   },
   {
     icon: '📍',
-    title: 'Source positions',
-    html: 'Map any document position to a source offset, line and column, and back.',
+    title: 'Positions map both ways',
+    html: 'Any editor position to a source offset, line and column, and back, so tools built on the source keep working.',
     link: '/guide/source-positions',
   },
   {
@@ -44,51 +44,27 @@ const features: Feature[] = [
   {
     icon: '🐙',
     title: 'GFM included',
-    html: 'Tables, task lists, strikethrough, autolinks and footnotes. Ticking a checkbox changes one byte.',
+    html: 'Tables, task lists, strikethrough, autolinks and footnotes. Ticking a checkbox changes one character.',
     link: '/guide/gfm',
   },
 ]
 </script>
 
 <template>
-  <section class="home-features">
-    <div class="home-section vp-doc">
-      <h2 id="features" tabindex="-1">Features <a class="header-anchor" href="#features" aria-label="Permalink to &quot;Features&quot;">&#8203;</a></h2>
-      <ul class="list">
-        <li v-for="f in features" :key="f.title">
-          <a class="item" :href="withBase(f.link)">
-            <span class="icon" aria-hidden="true">{{ f.icon }}</span>
-            <span class="body">
-              <strong class="title">{{ f.title }}</strong>
-              <span class="text" v-html="f.html" />
-            </span>
-          </a>
-        </li>
-      </ul>
-    </div>
-  </section>
+  <ul class="list">
+    <li v-for="f in features" :key="f.title">
+      <a class="item" :href="withBase(f.link)">
+        <span class="icon" aria-hidden="true">{{ f.icon }}</span>
+        <span class="body">
+          <strong class="title">{{ f.title }}</strong>
+          <span class="text" v-html="f.html" />
+        </span>
+      </a>
+    </li>
+  </ul>
 </template>
 
 <style scoped>
-/* Outer padding matches .home-playground so both share the same left edge. */
-.home-features {
-  padding: 0 24px;
-}
-@media (min-width: 640px) {
-  .home-features {
-    padding: 0 48px;
-  }
-}
-@media (min-width: 960px) {
-  .home-features {
-    padding: 0 64px;
-  }
-}
-
-.home-features .home-section h2 {
-  margin-top: 0;
-}
-
 .list {
   display: grid;
   grid-template-columns: 1fr;

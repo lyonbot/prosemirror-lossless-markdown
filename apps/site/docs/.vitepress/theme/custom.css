@@ -217,3 +217,24 @@ body {
 .VPHero .image-src {
   filter: drop-shadow(0 12px 24px rgba(16, 24, 40, 0.12));
 }
+
+/* Home page: the two smaller teaser clips side by side in "Why the file stays yours". */
+.teaser-pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  margin: 28px 0 8px;
+}
+@media (min-width: 768px) {
+  .teaser-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.teaser-pair figcaption strong {
+  color: var(--vp-c-text-1);
+}
+.home-section .footnote {
+  margin-top: 4px;
+  color: var(--vp-c-text-3);
+  font-size: 13px;
+}
