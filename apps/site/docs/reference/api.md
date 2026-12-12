@@ -71,6 +71,17 @@ Types only. See [Writing an extension](../guide/extensions).
 | `gfmFootnote()` | `footnote_reference`, `footnote_definition`. | <a :href="src + 'gfm/footnote.ts'">gfm/footnote.ts</a> |
 | `htmlBreaks()` | Inline `<br>` as `hard_break`, spelling kept. | <a :href="src + 'gfm/html-break.ts'">gfm/html-break.ts</a> |
 
+## Front matter {#frontmatter}
+
+`import { … } from 'prosemirror-lossless-markdown/frontmatter'`
+
+| Export | Purpose | Source |
+|---|---|---|
+| `frontmatter(options?)` | `frontmatter` atom node, always the first block; `---` YAML and `+++` TOML by default. | <a :href="src + 'frontmatter/index.ts'">frontmatter/index.ts</a> |
+| `yamlFrontmatter`, `tomlFrontmatter`, `jsonFrontmatter` | Matter definitions (`---`, `+++`, `;;;`) for `options.formats`; the first two are the default. | <a :href="src + 'frontmatter/index.ts'">frontmatter/index.ts</a> |
+| `getFrontmatter(doc)` | `{ format, value }` of the first child, or `null`. | <a :href="src + 'frontmatter/index.ts'">frontmatter/index.ts</a> |
+| `FrontmatterOptions`, `FrontmatterFormat` | Option types; a format is a preset name or a custom `{ type, marker \| fence }` matter. | <a :href="src + 'frontmatter/index.ts'">frontmatter/index.ts</a> |
+
 ## Components {#components}
 
 `import { … } from 'prosemirror-lossless-markdown/components'` · guide: [Custom nodes](../guide/custom-nodes)

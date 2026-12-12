@@ -70,6 +70,7 @@ Handling: [Editor integration → when the result is not faithful](https://lyonb
 |---|---|---|
 | `prosemirror-lossless-markdown` | `createMarkdown`, conversion, extension and printer types (no `prosemirror-view`) | [`src/index.ts`](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/packages/prosemirror/src/index.ts) |
 | `…/gfm` | GFM extensions | [`src/entries/gfm.ts`](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/packages/prosemirror/src/entries/gfm.ts) |
+| `…/frontmatter` | `frontmatter` (`---` YAML, `+++` TOML, `;;;` JSON, custom fences), `getFrontmatter` | [`src/entries/frontmatter.ts`](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/packages/prosemirror/src/entries/frontmatter.ts) |
 | `…/components` | `markComponent`, `atomComponent`, `blockComponent`, `customElements`, `setComponentAttrs` | [`src/entries/components.ts`](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/packages/prosemirror/src/entries/components.ts) |
 | `…/helpers` | `codeBlockNode`, low-level `htmlBlockNode` / `htmlInlineNode` / `htmlInlineMark`, tag utilities | [`src/entries/helpers.ts`](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/packages/prosemirror/src/entries/helpers.ts) |
 | `…/editor` | `markdownConstraints`, `createBoundCache`, `markBoundary`, `replaceFromSource` | [`src/entries/editor.ts`](https://github.com/lyonbot/prosemirror-lossless-markdown/blob/main/packages/prosemirror/src/entries/editor.ts) |
