@@ -84,7 +84,7 @@ Design: [ADR 0001](docs/adr/0001-lossless-cst-and-source-patching.md).
 
 **Does it work with Tiptap?** Not directly. Tiptap builds its own schema from its extensions, and this library needs the document to use `md.schema`. Use plain ProseMirror instead: create the `EditorView` once when your component mounts ([React, Vue and vanilla notes](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/editor#frameworks)).
 
-**Does it support front matter?** Not yet. A YAML block between `---` lines is read as a rule and a heading, though it still saves back unchanged. Split it off before parsing and put it back after saving.
+**Does it support front matter?** Yes, with the `prosemirror-lossless-markdown/frontmatter` extension: YAML (`---`) and TOML (`+++`) by default, JSON or your own fences on request. A block you don't touch saves back unchanged. It ships in the next npm release; see [Front matter](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/frontmatter).
 
 **Does it need a browser?** No. The core entry imports neither `prosemirror-state` nor `prosemirror-view`, so a server can patch stored Markdown from the editor's JSON.
 
