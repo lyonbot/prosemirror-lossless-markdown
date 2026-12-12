@@ -3,16 +3,25 @@ import { playgroundDevServer } from './playground-dev'
 
 const repo = 'https://github.com/lyonbot/prosemirror-lossless-markdown'
 const base = '/prosemirror-lossless-markdown/'
+const site = `https://lyonbot.github.io${base}`
 
 export default defineConfig({
   title: 'prosemirror-lossless-markdown',
-  description: 'Lossless Markdown ⇄ ProseMirror: unedited documents round-trip byte-identical, edits touch only the bytes they change.',
+  description: 'Edit what you see. Change only what you meant. A WYSIWYG Markdown editor for ProseMirror that changes the file only where you typed.',
   base,
   cleanUrls: true,
   lastUpdated: false,
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }],
     ['meta', { name: 'theme-color', content: '#ffffff' }],
+    // Link previews (forums, chat apps, social sites). The image is also the repository's social preview.
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:title', content: 'prosemirror-lossless-markdown' }],
+    ['meta', { property: 'og:description', content: 'Edit what you see. Change only what you meant.' }],
+    ['meta', { property: 'og:image', content: `${site}social-preview.png` }],
+    ['meta', { property: 'og:image:width', content: '1280' }],
+    ['meta', { property: 'og:image:height', content: '640' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
     ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
     ['link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap' }],

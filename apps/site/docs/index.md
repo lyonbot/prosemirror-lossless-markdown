@@ -2,9 +2,9 @@
 layout: home
 
 hero:
-  name: Lossless Markdown
-  text: for ProseMirror
-  tagline: A Markdown editor that <mark>never reformats</mark> what you didn't touch. <mark>Byte-identical</mark> round-trips, with an <u>accurate position map</u> between the editor and the source.
+  name: Edit what you see.
+  text: Change only what you meant.
+  tagline: Change one line. Commit one line.
   image:
     src: /logo.svg
     alt: prosemirror-lossless-markdown
@@ -17,43 +17,25 @@ hero:
       link: /playground/
       target: _self
     - theme: alt
-      text: Use Cases
-      link: /use-cases/
-    - theme: alt
       text: GitHub
       link: https://github.com/lyonbot/prosemirror-lossless-markdown
 ---
 
 <div class="home-section">
 
-## Use cases
-
-<p class="lead">Markdown tools speak source offsets; your users work in a WYSIWYG editor. Every position <mark>maps between the two</mark>, and stays valid because <mark>nothing is reformatted</mark>.</p>
-
-<div class="use-case-cards">
-  <a class="use-case-card" href="./use-cases/annotations"><strong>💬 Comments</strong><span>Anchored through edits on both sides, saved as source offsets in a sidecar.</span></a>
-  <a class="use-case-card" href="./use-cases/lint"><strong>〰️ Lint</strong><span>Rules on the Markdown text, underlined in the editor, with minimal quick fixes.</span></a>
-  <a class="use-case-card" href="./use-cases/outline"><strong>🧭 Outline</strong><span>Live headings with source lines. Click to jump in both panes.</span></a>
-  <a class="use-case-card" href="./use-cases/review"><strong>🔍 Change review</strong><span>The exact edits since load. Revert one, or accept all.</span></a>
-</div>
-
-## Install
+## Quick start
 
 ::: code-group
-
-```sh [pnpm]
-pnpm add prosemirror-lossless-markdown prosemirror-state prosemirror-view
-```
 
 ```sh [npm]
 npm install prosemirror-lossless-markdown prosemirror-state prosemirror-view
 ```
 
+```sh [pnpm]
+pnpm add prosemirror-lossless-markdown prosemirror-state prosemirror-view
+```
+
 :::
-
-Using an AI coding agent? [Get the skill](./guide/ai-agents) that ships with the package.
-
-## Thirty seconds
 
 <<< @/../examples/getting-started.ts#create
 
@@ -61,6 +43,33 @@ Using an AI coding agent? [Get the skill](./guide/ai-agents) that ships with the
 
 <<< @/../examples/getting-started.ts#edit
 
-[Read the guide →](/guide/getting-started)
+[Read the guide →](/guide/getting-started) · Using an AI coding agent? [Get the skill](./guide/ai-agents) that ships with the package.
+
+## Why the file stays yours
+
+<p class="lead">Most rich editors read Markdown into a document and print it back in their own style when you save. Even when nobody edits anything, that rewrites a large part of the file.</p>
+
+We opened and saved 19 popular READMEs (React, Rust, Vite, Tiptap and others) without touching them:
+
+| Saved by | Lines rewritten without any edit |
+|---|---|
+| prosemirror-markdown | 25.6% |
+| Tiptap (`@tiptap/markdown`) | 18.8% |
+| remark (`remark-stringify`) | 8.4% |
+| **prosemirror-lossless-markdown** | **0%**, every file unchanged |
+
+All three also rewrite Chinese bold such as `**重要（注意）**` into `\*\*重要（注意）\*\*`.
+
+<p class="footnote">Default settings, measured December 2026 with <a href="https://github.com/lyonbot/prosemirror-lossless-markdown/blob/launch-materials/research/measure.mjs"><code>research/measure.mjs</code></a>.</p>
+
+## FAQ
+
+**Does it work with Tiptap?** Not directly. Tiptap builds its own schema from its extensions, and this library needs the document to use `md.schema`. Use plain ProseMirror instead: create the `EditorView` once when your component mounts ([React, Vue and vanilla notes](/guide/editor#frameworks)).
+
+**Does it support front matter?** Yes, with the `prosemirror-lossless-markdown/frontmatter` extension: YAML (`---`) and TOML (`+++`) by default, JSON or your own fences on request. A block you don't touch saves back unchanged. It ships in the next npm release; see [Front matter](/guide/frontmatter).
+
+**Does it need a browser?** No. The core entry imports neither `prosemirror-state` nor `prosemirror-view`, so a server can patch stored Markdown from the editor's JSON.
+
+**What are the limits?** A few documents have no Markdown spelling, such as table cells with spans or a hard break at the very end of a paragraph; those are flagged with `faithful: false`. Saving re-parses the file to check it, which takes a few hundred milliseconds for a 100,000-character file, so debounce while typing ([details](/guide/concepts#limits)).
 
 </div>
