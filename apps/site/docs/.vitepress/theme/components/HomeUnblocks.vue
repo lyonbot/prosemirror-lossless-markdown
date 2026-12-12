@@ -32,7 +32,7 @@ const items: Item[] = [
     icon: '🤖',
     title: 'People and AI agents on one file',
     text: "You tick a box in the editor, and the agent's line numbers still point to the right place.",
-    link: '/#agents',
+    link: '/#see-it',
   },
   {
     icon: '🗒️',

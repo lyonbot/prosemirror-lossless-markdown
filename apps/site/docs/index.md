@@ -58,16 +58,9 @@ We opened and saved 19 popular READMEs (React, Rust, Vite, Tiptap and others) wi
 | remark (`remark-stringify`) | 8.4% |
 | **prosemirror-lossless-markdown** | **0%**, every file unchanged |
 
-<p class="footnote">Default settings, measured December 2026 with <a href="https://github.com/lyonbot/prosemirror-lossless-markdown/blob/launch-materials/research/measure.mjs"><code>research/measure.mjs</code></a>.</p>
+All three also rewrite Chinese bold such as `**重要（注意）**` into `\*\*重要（注意）\*\*`.
 
-<div class="teaser-pair">
-<TeaserVideo id="agents" name="teaser-agent-tick" label="An agent asks you to tick one box. A typical WYSIWYG editor saves 35 changed lines and the agent asks what you did; prosemirror-lossless-markdown saves 1 line." lazy>
-<strong>Tick one box. Commit one line.</strong> Your agent asked you to tick a box. With a typical editor, it finds 35 changed lines and a broken link.
-</TeaserVideo>
-<TeaserVideo name="teaser-chinese-bold" label="A one-word edit to a Chinese release checklist. A typical WYSIWYG editor escapes the bold markers and rewrites 33 lines; prosemirror-lossless-markdown changes 1." lazy>
-<strong>Write in Chinese. Keep your bold.</strong> Every other editor we tried rewrites <code>**重要（注意）**</code> as <code>\*\*重要（注意）\*\*</code>.
-</TeaserVideo>
-</div>
+<p class="footnote">Default settings, measured December 2026 with <a href="https://github.com/lyonbot/prosemirror-lossless-markdown/blob/launch-materials/research/measure.mjs"><code>research/measure.mjs</code></a>.</p>
 
 ## How it works
 

@@ -118,7 +118,7 @@ body {
   border-top-color: var(--vp-c-divider);
 }
 
-/* Home page sections. The surrounding container (VPHomeContent, .home-playground, .home-features)
+/* Home page sections. The surrounding container (VPHomeContent, .home-stage, .home-unblocks)
    supplies the horizontal padding, so every section starts at the same left edge. */
 .home-section {
   max-width: 1152px;
@@ -152,25 +152,6 @@ body {
   text-decoration-color: var(--vp-c-brand-1);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
-}
-
-/* Home page: the "Try it" demo between the hero and the features. Outer padding
-   matches VPHomeContent so the demo lines up with the sections below. */
-.home-playground {
-  padding: 0 24px 48px;
-}
-@media (min-width: 640px) {
-  .home-playground {
-    padding: 0 48px 56px;
-  }
-}
-@media (min-width: 960px) {
-  .home-playground {
-    padding: 0 64px 64px;
-  }
-}
-.home-playground .home-section h2 {
-  margin-top: 0;
 }
 
 /* Home page: use-case cards. */
@@ -218,21 +199,7 @@ body {
   filter: drop-shadow(0 12px 24px rgba(16, 24, 40, 0.12));
 }
 
-/* Home page: the two smaller teaser clips side by side in "Why the file stays yours". */
-.teaser-pair {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 24px;
-  margin: 28px 0 8px;
-}
-@media (min-width: 768px) {
-  .teaser-pair {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.teaser-pair figcaption strong {
-  color: var(--vp-c-text-1);
-}
+/* Home page: the small source line under the comparison table. */
 .home-section .footnote {
   margin-top: 4px;
   color: var(--vp-c-text-3);
