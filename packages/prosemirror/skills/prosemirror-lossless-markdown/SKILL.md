@@ -8,9 +8,9 @@ description: >-
   Markdown with minimal git diffs (setext headings, list markers, escapes, entities, reference
   links preserved); wiring an EditorView with markdownConstraints and createBoundCache; handling
   `faithful: false` results; mapping document positions to source offsets or line:column;
-  anchoring comments to a Markdown file; GFM tables, task lists and list keys; reloading a
-  changed file with undo; or adding custom Markdown nodes (custom elements like <x-badge>,
-  Mermaid fences, new syntax extensions).
+  anchoring comments to a Markdown file; GFM tables, task lists and list keys; YAML or TOML
+  front matter; reloading a changed file with undo; or adding custom Markdown nodes (custom
+  elements like <x-badge>, Mermaid fences, new syntax extensions).
 license: MIT
 metadata:
   derived-from: "apps/site/docs/guide/*.md, apps/site/docs/reference/api.md, packages/prosemirror/README.md, packages/prosemirror/src/index.ts, packages/prosemirror/src/entries/*.ts, packages/prosemirror/src/create-markdown.ts, packages/prosemirror/src/bound-cache.ts, packages/prosemirror/src/constraints.ts, packages/prosemirror/src/source-reload.ts, packages/prosemirror/src/extension.ts, packages/prosemirror/src/components/components.ts, packages/prosemirror/src/components/commands.ts, packages/prosemirror/src/gfm/task-list-item.ts, apps/site/examples/*.ts, apps/site/docs/.vitepress/theme/demo/editor.ts"
@@ -31,6 +31,7 @@ Signatures and contracts are in the JSDoc of the shipped `.d.ts` files (`dist/sr
 |---|---|
 | Configure, parse, serialise (server, CLI, no DOM) | `prosemirror-lossless-markdown` (`createMarkdown`, types) |
 | Tables, task lists, strikethrough, autolinks, footnotes | `prosemirror-lossless-markdown/gfm` (`gfm()` or per feature) |
+| YAML / TOML / JSON front matter at the top of the file (1.2.0+) | `prosemirror-lossless-markdown/frontmatter` (`frontmatter()`, `getFrontmatter()`) |
 | Editor plugins, undo-safe saving, reloading edited source | `prosemirror-lossless-markdown/editor` (`markdownConstraints`, `skipConstraintsMeta`, `createBoundCache`, `replaceFromSource`, `markBoundary`) |
 | Custom elements `<x-…>` as marks / atoms / blocks | `prosemirror-lossless-markdown/components` |
 | Fenced code as its own node (Mermaid, math), raw HTML helpers, tag attribute utilities | `prosemirror-lossless-markdown/helpers` |
@@ -172,4 +173,4 @@ locate({ from: pos, to: pos + 4 }) // { from: 20, to: 24, start: { line: 3, colu
 
 - [references/editor.md](references/editor.md): list keys, task checkboxes, reloading a file and switching files.
 - [references/custom-nodes.md](references/custom-nodes.md): components, fenced-code nodes, writing a `MarkdownExtension`.
-- Docs: [concepts](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/concepts) · [editor integration](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/editor) · [GFM](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/gfm) · [source positions](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/source-positions) · [recipes](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/recipes) · [API overview](https://lyonbot.github.io/prosemirror-lossless-markdown/reference/api) · [annotations use case](https://lyonbot.github.io/prosemirror-lossless-markdown/use-cases/annotations)
+- Docs: [concepts](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/concepts) · [editor integration](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/editor) · [GFM](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/gfm) · [front matter](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/frontmatter) · [source positions](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/source-positions) · [recipes](https://lyonbot.github.io/prosemirror-lossless-markdown/guide/recipes) · [API overview](https://lyonbot.github.io/prosemirror-lossless-markdown/reference/api) · [annotations use case](https://lyonbot.github.io/prosemirror-lossless-markdown/use-cases/annotations)
