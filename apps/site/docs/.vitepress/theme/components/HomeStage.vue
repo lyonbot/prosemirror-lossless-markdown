@@ -1,30 +1,27 @@
 <script setup lang="ts">
-// The home page's opening stage, right under the hero: the looping teaser (editing a line, then ticking a box)
+// The home page's opening stage, right under the hero: the looping clip (editing a line, then ticking a box)
 // and the live demo share one frame, so a visitor can go from watching to trying it with one click.
-import { nextTick, ref } from 'vue'
+// The clip is drawn on a canvas by an async component in its own chunk, so it never holds up the page; a light
+// still of its first frame shows until it has drawn.
+import { defineAsyncComponent, ref } from 'vue'
 import { withBase } from 'vitepress'
 import MiniDemo from './MiniDemo.vue'
+
+const HeroClip = defineAsyncComponent(() => import('./hero-clip/HeroClip.vue'))
 
 type Mode = 'video' | 'demo'
 
 const mode = ref<Mode>('video')
 /** The demo mounts on first use and then stays mounted, so switching back and forth keeps the edits. */
 const demoMounted = ref(false)
-const video = ref<HTMLVideoElement>()
+const clipReady = ref(false)
 
-const src = withBase('/media/teaser-hero.mp4')
-const poster = withBase('/media/teaser-hero.jpg')
+const still = withBase('/media/teaser-hero.webp')
 const playground = withBase('/playground/')
 
-async function show(next: Mode) {
+function show(next: Mode) {
   mode.value = next
-  if (next === 'demo') {
-    demoMounted.value = true
-    video.value?.pause()
-  } else {
-    await nextTick()
-    void video.value?.play().catch(() => {})
-  }
+  if (next === 'demo') demoMounted.value = true
 }
 </script>
 
@@ -38,18 +35,10 @@ async function show(next: Mode) {
         </div>
 
         <div v-show="mode === 'video'" class="frame">
-          <video
-            ref="video"
-            :src="src"
-            :poster="poster"
-            aria-label="Two edits in a rich editor. Fixing one line of a release checklist: a typical WYSIWYG editor saves 34 changed lines, prosemirror-lossless-markdown saves 1. Ticking one box in a migration plan: the typical editor saves 35 changed lines and the AI agent asks what you did; prosemirror-lossless-markdown saves 1."
-            autoplay
-            muted
-            loop
-            playsinline
-            controls
-            preload="auto"
-          />
+          <img v-show="!clipReady" class="still" :src="still" alt="" width="1280" height="720" />
+          <ClientOnly>
+            <HeroClip :active="mode === 'video'" @ready="clipReady = true" />
+          </ClientOnly>
           <button type="button" class="cta" @click="show('demo')">Try it yourself →</button>
         </div>
 
@@ -124,18 +113,23 @@ async function show(next: Mode) {
   position: relative;
   overflow: hidden;
   border-radius: 10px;
-  background: #15171b;
+  background: #f1ede4;
   box-shadow: var(--vp-shadow-4);
 }
-video {
-  display: block;
-  width: 100%;
+.frame {
   aspect-ratio: 16 / 9;
 }
+.still {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
-/* Over the clip, away from the native controls at the bottom. */
+/* Over the clip, away from the play button at the bottom left. */
 .cta {
   position: absolute;
+  z-index: 1;
   top: 16px;
   right: 16px;
   padding: 8px 14px;
