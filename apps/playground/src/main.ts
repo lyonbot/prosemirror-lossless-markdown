@@ -378,6 +378,13 @@ constraintsToggle.addEventListener('change', () => {
   wysiwyg.view.focus()
 })
 
+$('add-frontmatter').addEventListener('click', () => {
+  const { state } = wysiwyg.view
+  if (state.doc.firstChild?.type.name === 'frontmatter') return
+  const node = markdown.schema.nodes.frontmatter!.create({ value: 'title: Untitled', format: 'yaml' })
+  wysiwyg.view.dispatch(state.tr.insert(0, node).scrollIntoView())
+  wysiwyg.view.focus()
+})
 $('toggle-diff').addEventListener('click', (e) => {
   diffPanel.hidden = !diffPanel.hidden
   ;(e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(!diffPanel.hidden))

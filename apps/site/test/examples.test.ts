@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import * as customNodes from '../examples/custom-nodes.ts'
 import * as editor from '../examples/editor-integration.ts'
+import * as frontmatter from '../examples/frontmatter.ts'
 import * as gfm from '../examples/gfm.ts'
 import * as raw from '../examples/raw-extension.ts'
 import * as recipes from '../examples/recipes.ts'
@@ -200,5 +201,20 @@ describe('recipes', () => {
     expect(recipes.html.doc.child(1).child(1).attrs.value).toBe('<kbd>')
     const tr = recipes.md.toMarkdown(recipes.html.doc, recipes.html)
     expect(tr.markdown).toBe(recipes.html.source)
+  })
+})
+
+describe('front matter', () => {
+  it('is read as raw text, format and value', () => {
+    expect(frontmatter.meta).toEqual({ format: 'yaml', value: 'title:   "Hello"   # kept as typed\ntags: [a,   b]' })
+  })
+
+  it('changing the value rewrites the block only, with canonical fences', () => {
+    expect(frontmatter.edited.markdown).toBe('---\ntitle:   "Hi"   # kept as typed\ntags: [a,   b]\n---\n\n# Body\n')
+    expect(frontmatter.edited.faithful).toBe(true)
+  })
+
+  it('editing the body keeps the block byte for byte', () => {
+    expect(frontmatter.bodyEdit.markdown).toBe(frontmatter.source.replace('# Body', '# Changed'))
   })
 })

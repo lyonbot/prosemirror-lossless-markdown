@@ -12,6 +12,7 @@ session. Architecture and reasons live in the ADRs; file-level index lives in `D
 | Document → Markdown by patching the source | done | `packages/prosemirror/src/to-markdown.ts`, `patch.ts`, `patch-inline.ts` |
 | Extension mechanism | done | `packages/prosemirror/src/extension.ts`, `create-markdown.ts` |
 | GFM (tables, task items, strikethrough, autolink literals, footnotes) | done | `packages/prosemirror/src/gfm/index.ts` |
+| Front matter (`frontmatter()`: `---` / `+++` / `;;;` / custom fences, raw first-block atom; ADR 0007; playground view) | done | `packages/prosemirror/src/frontmatter/`, `apps/playground/src/views/frontmatter-view.ts` |
 | Node / mark helpers (`codeBlockNode`, `htmlBlockNode`, `htmlInlineNode`, `htmlInlineMark`; `match` selectors) | done | `packages/prosemirror/src/helpers/` |
 | Custom-element components (`markComponent` / `atomComponent` / `blockComponent`, `setComponentAttrs` minimal edits, `customElements()` fallback; ADR 0005) | done, playground attribute bar browser-checked in Chrome only | `packages/prosemirror/src/components/`, `apps/playground/src/views/component-attr-editor.ts` |
 | Editor constraints plugin, bound cache | done | `packages/prosemirror/src/constraints.ts`, `bound-cache.ts` |

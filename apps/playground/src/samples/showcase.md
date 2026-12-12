@@ -1,3 +1,9 @@
+---   
+title: Showcase   # comments and odd spacing stay as typed
+tags: [markdown,   lossless]
+draft: false
+---
+
 Showcase
 ========
 
