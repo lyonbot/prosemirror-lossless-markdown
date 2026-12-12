@@ -127,6 +127,13 @@ span.raw-chip { padding: 0 4px; }
 .atom-head { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--border); }
 .atom-head button { margin-left: auto; }
 .atom-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.frontmatter-view { background: var(--bg-alt); }
+.frontmatter-view select { font: inherit; font-size: 12px; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; }
+.frontmatter-view .atom-head button + button { margin-left: 0; }
+.frontmatter-body { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; padding: 6px 10px; font: 12px/1.5 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace; cursor: pointer; }
+.frontmatter-body pre { grid-column: 1 / -1; margin: 0; white-space: pre-wrap; }
+.frontmatter-key { color: var(--muted); }
+.frontmatter-val { overflow-wrap: anywhere; }
 .atom-editor { padding: 8px; border-top: 1px solid var(--border); }
 .atom-editor[hidden] { display: none; }
 .atom-editor textarea { width: 100%; font: 12px/1.5 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 6px; resize: vertical; }

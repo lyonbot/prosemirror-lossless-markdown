@@ -23,11 +23,12 @@ pnpm --filter @lyonbot/playground build  # emit apps/playground/dist/
 
 Samples: `showcase.md` (default; `apps/playground/src/samples/showcase.md`), `packages/corpus/fixtures`, plus generated CRLF, mixed-EOL and ~100k-character `large.md` variants (`apps/playground/src/samples.ts`). WYSIWYG → source write-back goes through a `createBoundCache` (`apps/playground/src/main.ts`; undo restores exact source bytes) and `apps/playground/src/sync.ts`; the library's `edits` become the source pane changes (`apps/playground/src/source-edits.ts`, text-diff fallback when they do not apply to the pane's source) and the written ranges flash for ~1 s (`apps/playground/src/source-pane.ts`). The status bar shows the last `fromMarkdown` / `toMarkdown` timings and `edits <count> · <removed>→<inserted> chars`. The toolbar checkbox "Constraints" (default on) installs / removes `markdownConstraints` live (`setConstraints` in `apps/playground/src/wysiwyg-pane.ts`); doc replacement from the source pane carries `skipConstraintsMeta`. Source → WYSIWYG reloads carry `sourceReloadMeta` with the pane's own change list (`takeEdits` in `apps/playground/src/source-pane.ts`, converted by `changesToEdits` in `apps/playground/src/offsets.ts`), so anchors re-anchor through separate edits instead of one merged text diff. In dev, `window.playground.setUseCache(false)` bypasses the cache. If port 5173 is taken: `pnpm --filter @lyonbot/playground dev --port <n> --bypass-lock`.
 
-The one `Markdown` instance (GFM, a `mermaid` code-block node, components `custom_block` / `mention` / `badge`, and the `customElements()` fallback) is built in `apps/playground/src/options.ts`, together with the node views and plugins registered for it:
+The one `Markdown` instance (GFM, front matter, a `mermaid` code-block node, components `custom_block` / `mention` / `badge`, and the `customElements()` fallback) is built in `apps/playground/src/options.ts`, together with the node views and plugins registered for it:
 
 | Feature | Where |
 |---|---|
 | Table editing (`prosemirror-tables`, Tab / Enter, column alignment, alignment inheritance for new cells; the header row is kept by `markdownConstraints`; tests `apps/playground/test/table-editing.test.ts`) | `apps/playground/src/table-editing.ts`, toolbar `apps/playground/src/table-toolbar.ts` |
+| Front matter (`frontmatter` extension: `---` / `+++` / `;;;`; textarea editor, format switch, read-only summary of simple top-level entries; toolbar "+ Front matter") | `apps/playground/src/views/frontmatter-view.ts`, `apps/playground/src/main.ts` |
 | Task list checkbox | `apps/playground/src/views/task-item-view.ts` |
 | Mermaid diagram view | `apps/playground/src/views/mermaid-view.ts`, `apps/playground/src/mermaid-render.ts` |
 | Custom block card | `apps/playground/src/views/custom-block-view.ts` |
@@ -53,6 +54,7 @@ pnpm --filter @lyonbot/site preview
 ## Releasing
 
 - Versioning and changelogs: [Changesets](.changeset/config.json). A user-visible change to `packages/*` ships with a changeset (`pnpm changeset`).
+- PR assets (see Conventions): the "version packages" PR deletes `docs/pr-assets/` (`pnpm version-packages` = `changeset version` + `rm -rf docs/pr-assets`), so they leave `main` with the next release.
 - Publishing: [`.github/workflows/release.yml`](.github/workflows/release.yml) opens a "version packages" PR on `main`; merging it runs `pnpm release` (`pnpm build && changeset publish`; skips versions already on npm, so it is safe to re-run). New packages can 404 on the registry for a few minutes after publish. Needs the `NPM_TOKEN` repo secret and "Allow GitHub Actions to create and approve pull requests".
 - Publish through pnpm only: it rewrites `workspace:*` and `publishConfig.exports`; `npm publish` would ship the TS-source `exports`.
 - `prosemirror-model` is a required peer of `packages/prosemirror`; `-state`, `-transform`, `-view` are optional peers (only `./editor`, `./components`, `./annotations` import them; the core entry never imports `-view`).
@@ -116,3 +118,4 @@ pnpm --filter @lyonbot/site preview
 - Tests come first; fidelity invariants are listed in ADR 0001 and run over every corpus sample.
 - A new formatting case that must survive goes into `packages/corpus/fixtures/` as a `.md` file.
 - Conventional Commits; trunk-based, short-lived branches off `main`.
+- **PR assets** (screenshots, recordings and other files that exist only to illustrate a pull request) go in `docs/pr-assets/`, and nowhere else. Link them from the PR description (`https://github.com/<owner>/<repo>/blob/<branch>/docs/pr-assets/<file>?raw=true`). They are not part of the product: the "version packages" PR deletes the whole folder when a version is published (`pnpm version-packages`, see Releasing), so never reference them from docs, code or tests.

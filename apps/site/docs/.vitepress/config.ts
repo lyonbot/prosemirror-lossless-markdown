@@ -53,6 +53,7 @@ export default defineConfig({
         items: [
           { text: 'Editor integration', link: '/guide/editor' },
           { text: 'GitHub Flavored Markdown', link: '/guide/gfm' },
+          { text: 'Front matter', link: '/guide/frontmatter' },
           { text: 'Source positions', link: '/guide/source-positions' },
           { text: 'Recipes', link: '/guide/recipes' },
           { text: 'Use with AI agents', link: '/guide/ai-agents' },

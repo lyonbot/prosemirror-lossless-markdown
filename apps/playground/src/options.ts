@@ -1,5 +1,6 @@
 import { createMarkdown, type Markdown } from 'prosemirror-lossless-markdown'
 import { markBoundary, markdownConstraints } from 'prosemirror-lossless-markdown/editor'
+import { frontmatter, jsonFrontmatter } from 'prosemirror-lossless-markdown/frontmatter'
 import { gfm } from 'prosemirror-lossless-markdown/gfm'
 import { atomComponent, blockComponent, customElements, markComponent } from 'prosemirror-lossless-markdown/components'
 import { codeBlockNode } from 'prosemirror-lossless-markdown/helpers'
@@ -7,6 +8,7 @@ import type { Plugin } from 'prosemirror-state'
 import type { NodeViewConstructor } from 'prosemirror-view'
 import { tableEditingPlugins } from './table-editing.ts'
 import { componentAttrEditor } from './views/component-attr-editor.ts'
+import { frontmatterView } from './views/frontmatter-view.ts'
 import { customBlockView } from './views/custom-block-view.ts'
 import { mermaidView } from './views/mermaid-view.ts'
 import { taskItemView } from './views/task-item-view.ts'
@@ -49,6 +51,8 @@ const customBlock = blockComponent({ name: 'custom_block', match: 'some-custom-b
 const markdown = createMarkdown({
   extensions: [
     gfm(),
+    // `---` YAML, `+++` TOML, `;;;` JSON at the very start of the document.
+    frontmatter({ formats: ['yaml', 'toml', jsonFrontmatter] }),
     codeBlockNode({ name: 'mermaid', lang: 'mermaid' }),
     customBlock,
     mention,
@@ -60,7 +64,7 @@ const markdown = createMarkdown({
 
 export const playgroundOptions: PlaygroundOptions = {
   markdown,
-  nodeViews: { mermaid: mermaidView, custom_block: customBlockView, list_item: taskItemView },
+  nodeViews: { frontmatter: frontmatterView(['yaml', 'toml', 'json']), mermaid: mermaidView, custom_block: customBlockView, list_item: taskItemView },
   // Component marks get a caret side by default; links are listed explicitly.
   plugins: [...tableEditingPlugins(), markBoundary({ marks: (t) => t.spec.markBoundary === true || t.name === 'link' }), componentAttrEditor()],
   constraints: markdownConstraints(markdown),

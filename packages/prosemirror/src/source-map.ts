@@ -101,7 +101,9 @@ function fromOffsetIn(node: Node, src: BlockSource, start: number, offset: numbe
     const c = src.children[i]!
     if (c.from <= offset && offset <= c.to) {
       hit = i
-      if (bias < 0) break
+      // A zero-width block (the empty paragraph after a document-ending atom) owns an offset its predecessor merely ends at.
+      const next = src.children[i + 1]
+      if (bias < 0 && !(c.to === offset && next && next.from === offset && next.to === offset)) break
     } else if (c.from > offset) break
   }
 
