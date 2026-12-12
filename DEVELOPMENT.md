@@ -53,7 +53,7 @@ pnpm --filter @lyonbot/site preview
 ## Releasing
 
 - Versioning and changelogs: [Changesets](.changeset/config.json). A user-visible change to `packages/*` ships with a changeset (`pnpm changeset`).
-- PR screenshots: commit them under `docs/pr-assets/` so the PR description can link to them. The "version packages" PR deletes that folder (`pnpm version-packages` = `changeset version` + `rm -rf docs/pr-assets`), so they leave `main` with the next release.
+- PR assets (see Conventions): the "version packages" PR deletes `docs/pr-assets/` (`pnpm version-packages` = `changeset version` + `rm -rf docs/pr-assets`), so they leave `main` with the next release.
 - Publishing: [`.github/workflows/release.yml`](.github/workflows/release.yml) opens a "version packages" PR on `main`; merging it runs `pnpm release` (`pnpm build && changeset publish`; skips versions already on npm, so it is safe to re-run). New packages can 404 on the registry for a few minutes after publish. Needs the `NPM_TOKEN` repo secret and "Allow GitHub Actions to create and approve pull requests".
 - Publish through pnpm only: it rewrites `workspace:*` and `publishConfig.exports`; `npm publish` would ship the TS-source `exports`.
 - `prosemirror-model` is a required peer of `packages/prosemirror`; `-state`, `-transform`, `-view` are optional peers (only `./editor`, `./components`, `./annotations` import them; the core entry never imports `-view`).
@@ -117,3 +117,4 @@ pnpm --filter @lyonbot/site preview
 - Tests come first; fidelity invariants are listed in ADR 0001 and run over every corpus sample.
 - A new formatting case that must survive goes into `packages/corpus/fixtures/` as a `.md` file.
 - Conventional Commits; trunk-based, short-lived branches off `main`.
+- **PR assets** (screenshots, recordings and other files that exist only to illustrate a pull request) go in `docs/pr-assets/`, and nowhere else. Link them from the PR description (`https://github.com/<owner>/<repo>/blob/<branch>/docs/pr-assets/<file>?raw=true`). They are not part of the product: the "version packages" PR deletes the whole folder when a version is published (`pnpm version-packages`, see Releasing), so never reference them from docs, code or tests.
